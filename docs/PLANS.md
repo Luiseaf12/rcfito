@@ -266,4 +266,4 @@ La evidencia de publicación está en OPERATIONS.
 
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
-| RCF-049 | Mostrar los nombres de ingredientes debajo del producto en lugar de su conteo. | en verificación | Agente principal | 409 pruebas, tipos/build/checker y QA ficticio escritorio/móvil 375 px aprobados. Completar CI y publicación autorizada del candidato. | [Alcance y aceptación](flows/catalogs.md#ingredientes-visibles-en-productos--rcf-049) |
+| RCF-049 | Mostrar los nombres de ingredientes debajo del producto en lugar de su conteo. | cerrada | Agente principal | Fuente 76f85a2 en GitHub, Docker healthy y Sites 50. 409 pruebas, tipos/build/checker, CI del SHA en rama/main y QA ficticio escritorio/móvil 375 px aprobados; 99 controles posteriores. | [Alcance y aceptación](flows/catalogs.md#ingredientes-visibles-en-productos--rcf-049) |

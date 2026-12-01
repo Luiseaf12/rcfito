@@ -191,6 +191,21 @@ búsqueda del segundo ingrediente y detalle Ver, escritorio y móvil 375 px sin
 desbordamiento de página. Texto completo con salto de línea y tabla desplazable.
 409 pruebas cliente, tipos, build y checker documental aprobados. No existe script
 de lint en este proyecto; no se añadieron pruebas que repliquen este cambio visual.
-Se conserva la advertencia previa del chunk principal mayor a 500 kB. CI y
-publicación del candidato pendientes. Agente principal: implementación, QA y
-autorrevisión. No se atribuyen comprobaciones de persistencia a esta mejora visual.
+Se conserva la advertencia previa del chunk principal mayor a 500 kB. Agente
+principal: implementación, QA y autorrevisión. No se atribuyen comprobaciones de
+persistencia a esta mejora visual.
+
+Entrega publicada desde `76f85a2f587b6751035fe45fdcb87c743cf17b10` el 2026-12-01.
+`npm test`: 409 aprobadas (1.39 s); `npm run typecheck`, `npm run build` y
+`npm run docs:check` aprobados (secuencia local 5.92 s; build Vite 0.54 s).
+CI Ubuntu del mismo SHA aprobada en la
+[rama](https://github.com/Luiseaf12/rcfito/actions/runs/46662422199) y en
+[main](https://github.com/Luiseaf12/rcfito/actions/runs/46662639133).
+Imagen Docker compilada del candidato y frontend healthy. Sites versión 50
+confirmó succeeded, despliegue `appgdep_6b0ed37f221c8191a8b7628b7b3ca5ff`,
+versión `appgprj_6ae67ae019e88191a7012093bb19c505~appgver_ea35a82a0b0c8191aff32c1ab90472b1`,
+en [RCFito](https://rcfito.paxxa.chatgpt.site). Audiencia pública, R2 y entorno
+revisión 1 conservados. Entrada /assets/index-BHllPBdq.js y 37 recursos de
+aplicación exactos en Docker/Sites: 90 controles aprobados; otros 9 controles de
+conexión vigentes sin crear datos ni cuentas. La base y su historial no requirieron
+migraciones. Cambios locales ajenos excluidos de los commits.
