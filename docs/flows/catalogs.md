@@ -173,3 +173,24 @@ sinónimos se guardan atómicamente. Reglas, recorrido de captura y evidencia en
 la [ficha de sinónimos](product-synonyms.md).
 
 El catálogo adicional de usos y su relación siguen la [ficha de clasificaciones](ingredient-classifications.md).
+
+## Ingredientes visibles en Productos — RCF-049
+
+Solicitud y autorización del Propietario, 2026-12-01: reemplazar el conteo de
+ingredientes por sus nombres debajo del producto en el listado. Nombre de
+producto, ingredientes activos y marca/familia forman la jerarquía de la primera
+columna. Los ingredientes se resuelven desde sus relaciones existentes, ordenados
+por nombre y separados por comas, con varias líneas cuando se necesiten. Sin
+relaciones se muestra «Sin ingredientes relacionados». Dosis y clasificaciones
+permanecen en la segunda columna. No se cambian datos, permisos ni historial.
+
+Aceptación: productos con uno, varios y ningún ingrediente; nombres completos
+en escritorio y móvil, búsqueda por ingrediente conservada, acciones Ver/Editar
+disponibles según permisos. QA ficticio aprobado el 2026-12-01: los tres casos,
+búsqueda del segundo ingrediente y detalle Ver, escritorio y móvil 375 px sin
+desbordamiento de página. Texto completo con salto de línea y tabla desplazable.
+409 pruebas cliente, tipos, build y checker documental aprobados. No existe script
+de lint en este proyecto; no se añadieron pruebas que repliquen este cambio visual.
+Se conserva la advertencia previa del chunk principal mayor a 500 kB. CI y
+publicación del candidato pendientes. Agente principal: implementación, QA y
+autorrevisión. No se atribuyen comprobaciones de persistencia a esta mejora visual.

@@ -261,3 +261,9 @@ La evidencia de publicación está en OPERATIONS.
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
 | RCF-048 | Retirar clasificaciones propias de Productos, heredar de ingredientes y congelar/reconstruir aplicaciones para reportes. | cerrada | Agente principal | Fuente 149b1e5 en GitHub, Docker y Sites 49. 409 pruebas, 601 SQL, 331 HTTP, advisors y QA escritorio/móvil/PDF aprobados. Respaldo, migración 17/0 y 99 controles publicados válidos; publicador automático reanudado con autorización y renovación comprobada. | [Contrato y aceptación](flows/inherited-classifications.md) |
+
+## Ingredientes visibles en Productos — RCF-049
+
+| ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
+| --- | --- | --- | --- | --- | --- |
+| RCF-049 | Mostrar los nombres de ingredientes debajo del producto en lugar de su conteo. | en verificación | Agente principal | 409 pruebas, tipos/build/checker y QA ficticio escritorio/móvil 375 px aprobados. Completar CI y publicación autorizada del candidato. | [Alcance y aceptación](flows/catalogs.md#ingredientes-visibles-en-productos--rcf-049) |
