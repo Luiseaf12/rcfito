@@ -1,5 +1,12 @@
 # Seguridad
 
+## Aplicación Docker nativa — RCF-054
+
+El dominio nuevo reutiliza Auth/RLS de la API PostgreSQL existente. El gateway
+valida Host/origen y conserva solo cabeceras autorizadas; frontend sin red de BD
+y secretos privados fuera de imagen. La configuración IA conserva cifrado/raíz
+y se comprueba tras reiniciar. Sites sigue activo. [Contrato y límites](docker-native.md).
+
 ## Backend PostgreSQL propio — RCF-052
 
 El modo gestionado nuevo utiliza sesiones opacas verificadas en PostgreSQL y

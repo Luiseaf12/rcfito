@@ -103,6 +103,45 @@ las pruebas. Revertir la entrada nueva no requiere modificar la base compartida.
 
 ## Estado y evidencia
 
-En verificación: infraestructura y runtime adaptados. Pendientes instalación,
-recuperación cifrada, verificaciones locales/publicadas y CI del candidato final.
-DNS y ruta Cloudflare dependen de la configuración manual del Propietario.
+Instalación Linux completada y comprobada en LAN el 2026-12-14. Dominio público
+y navegador pendientes de la configuración manual de Cloudflare; Sites continúa
+activo. Las imágenes `eljeque/rcfito-web:cdc7da622d4d` y
+`eljeque/rcfito-api:cdc7da622d4d` corresponden a la fuente
+`cdc7da622d4d3c029366f7155619dc960bc4cdf0`, con revisión OCI y transferencia
+verificadas. Los cambios posteriores de cierre afectan documentación y comprobadores.
+
+CI de esa revisión aprobó estándar, regresión 411/411, 47 pruebas nativas,
+13 del runtime Linux, tipos/build, 49 SQL/108 HTTP y 32 controles Docker.
+[CI PostgreSQL/Linux](https://github.com/Luiseaf12/rcfito/actions/runs/49388049809) y
+[CI de imágenes/aplicación](https://github.com/Luiseaf12/rcfito/actions/runs/49388049747).
+El comprobador HTTPS añade cinco pruebas con fixtures.
+
+Los 62 controles HTTPS LAN aprobaron antes y después de reiniciar solo los
+servicios nuevos: 24 controles funcionales y hashes exactos de 38 recursos. TLS
+verificó identidad, cadena y SNI para rc.passa.com.mx; no se omitió validación
+del certificado. Ambos contenedores quedaron healthy y con reinicio automático.
+El código desplegado de los 11 módulos del servidor coincide byte por byte con
+el candidato; la aplicación reutiliza Auth/PostgreSQL sin modificar sus servicios.
+
+El objeto cifrado de IA se copió sin sobrescritura, conservando bytes y raíz.
+Su descifrado, modelo/revisión y persistencia tras reinicio se comprobaron desde
+la aplicación instalada. No hubo inferencia real ni acceso con contraseñas de
+personas; Auth/RLS/login se probaron con fixtures aislados y PostgreSQL real.
+La configuración original continúa en Sites y no se modificó.
+
+La recuperación temporal se publicó en Sites 53 y se retiró en Sites 54
+(fuente cdc7da6, despliegue appgdep_6b2055c2ad448191ad70b73ab36a6474).
+Salud nativa de Sites: 200; la ruta retirada devuelve 404 a GET y 405 incluso
+al POST con secreto operativo. Se conservaron audiencia pública, R2 y publicador.
+
+La comparación del servidor registró 28 contenedores previos idénticos y una
+recreación concurrente del proyecto separado chatbot-passa. Esa diferencia se
+conserva en el diagnóstico; no se afirma identidad global sin cambios ni se
+revirtió el servicio ajeno. El archivo default de Nginx se conservó y solo se
+agregó el bloque rc.passa.com.mx mediante recarga sin reiniciar su contenedor.
+
+Recibos locales en `.artifacts/full-linux/`: imágenes, proxy, 62 controles LAN
+antes/después, continuidad de Sites y comparación del servidor. Los recibos de
+exportación/importación y persistencia de IA están en su subcarpeta privada.
+DNS y ruta Cloudflare siguen pendientes: no se atribuye acceso público ni QA
+de navegador del dominio hasta que el Propietario los configure.

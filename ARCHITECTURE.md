@@ -1,5 +1,11 @@
 # Arquitectura de RCFito
 
+## Aplicación Docker nativa — RCF-054
+
+El despliegue paralelo agrega frontend Nginx y gateway Node, reutiliza la API
+PostgreSQL/rcfito y conserva Sites activo. Redes, almacenamiento IA y estado
+del dominio se describen en [el contrato de Docker nativo](docs/docker-native.md).
+
 ## Implementación actual
 
 La adaptación RCF-052 incorpora [API PostgreSQL propia](docs/native-postgres.md)

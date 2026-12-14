@@ -1,5 +1,9 @@
 # RCFito
 
+Aplicación completa instalada en Docker Linux para `rc.passa.com.mx`;
+DNS/Cloudflare y comprobación pública pendientes del Propietario. Sites sigue
+activo. [Operación y evidencia](docs/docker-native.md).
+
 La publicación gestionada utiliza API propia y PostgreSQL `rcfito` en Linux,
 con las cuentas y permisos conservados. Sites mantiene su URL; el túnel y
 publicador funcionan también en Linux, sin depender de esta PC.

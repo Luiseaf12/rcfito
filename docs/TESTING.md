@@ -1,5 +1,15 @@
 # Verificación y evidencia
 
+## Aplicación Docker nativa — RCF-054
+
+`npm run test:linux-native` cubre el runtime y el comprobador HTTPS con fixtures.
+`npm run qa:linux-native` comprueba imágenes reales, 30 HTTP, Nginx y permisos
+de almacenamiento en recursos aislados sin puertos. `npm run qa:native` conserva
+71 HTTP previos y añade 37 a través del gateway Linux sobre PostgreSQL real,
+con 49 SQL. En operación aprobaron 62 comprobaciones HTTPS LAN antes/después
+de reiniciar servicios nuevos y persistencia de IA cifrada. Sites sigue activo;
+DNS/Cloudflare manual y navegador público pendientes. [Evidencia y límites](docker-native.md#estado-y-evidencia).
+
 ## Túnel Linux — RCF-053
 
 `npm run test:tunnel-linux` aprobó 22/22 en Linux (21 y una omisión exclusiva

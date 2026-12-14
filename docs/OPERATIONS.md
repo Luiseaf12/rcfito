@@ -1,5 +1,12 @@
 # Operación y publicación
 
+## Aplicación Docker nativa — RCF-054
+
+Frontend y servicios de aplicación instalados en Linux para rc.passa.com.mx,
+con la misma base/cuentas y configuración IA preservada. HTTPS LAN y reinicios
+aprobados; Cloudflare manual y comprobación pública pendientes. Sites permanece
+activo. [Operación, recibos y límites](docker-native.md).
+
 ## Túnel Linux — RCF-053
 
 La entrada pública y su renovación se ejecutan en `192.168.20.13` mediante

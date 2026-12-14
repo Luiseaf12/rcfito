@@ -286,4 +286,4 @@ La evidencia de publicación está en OPERATIONS.
 
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
-| RCF-054 | Instalar RCFito completo en Docker con rc.passa.com.mx y la base nativa existente. | en verificación | Agente principal, especialistas y Propietario | Instalar y verificar aplicación/IA conservando Sites. Cloudflare manual por el Propietario. | [Contrato y operación](docker-native.md) |
+| RCF-054 | Instalar RCFito completo en Docker con rc.passa.com.mx y la base nativa existente. | en verificación | Agente principal, especialistas y Propietario | Docker y configuración IA instalados; 62 controles HTTPS LAN y recuperación tras reinicio aprobados. Pendiente Cloudflare manual y QA público/navegador; Sites activo. | [Contrato y evidencia](docker-native.md#estado-y-evidencia) |
