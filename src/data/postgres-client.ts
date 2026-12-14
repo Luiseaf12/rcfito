@@ -10,25 +10,53 @@ type Options = { fetch?: typeof fetch; storage?: Pick<Storage, 'getItem' | 'setI
 export function createPostgresClient(connection: Connection, options: Options): SupabaseClient {
   const http = options.fetch ?? fetch, storage = options.storage ?? localStorage, now = options.now ?? Date.now
   const listeners = new Set<(event: string, session: Session | null) => void>()
-  let current: Session | null = null, revision = 0, pending: Promise<Session | null> | null = null, signingOut = false
+  let current: Session | null = null, revision = 0, authorizationVersion = 0, pending: Promise<Session | null> | null = null, signingOut = false
+  let activeRequests = 0
+  const waitingRequests: (() => void)[] = []
+  function enterRequest(): Promise<void> {
+    return new Promise(resolve => {
+      if (activeRequests < 4) { activeRequests++; resolve() }
+      else waitingRequests.push(resolve)
+    })
+  }
+  function leaveRequest() {
+    const next = waitingRequests.shift()
+    if (next) next()
+    else activeRequests--
+  }
   const read = (): Session | null => {
     try { const s = JSON.parse(storage.getItem(options.storageKey) ?? 'null'); return s && typeof s.access_token === 'string' && typeof s.refresh_token === 'string' && typeof s.user?.id === 'string' && Number.isFinite(s.expires_at) ? s : null } catch { return null }
   }
   current = read()
+  function updateCurrent(next: Session | null, invalidate = false) {
+    if (invalidate || current?.user.id !== next?.user.id) authorizationVersion++
+    current = next
+  }
   function save(session: Session | null, event: string) {
-    revision++; current = session
+    revision++; updateCurrent(session, event !== 'TOKEN_REFRESHED')
     try { if (session) storage.setItem(options.storageKey, JSON.stringify(session)); else storage.removeItem(options.storageKey) } catch { /* A session can remain in memory when persistence is unavailable. */ }
     for (const notify of listeners) queueMicrotask(() => notify(event, session))
   }
-  async function request(path: string, method: string, body?: unknown, token?: string): Promise<Result> {
+  async function sendRequest(path: string, method: string, body?: unknown, token?: string): Promise<Result> {
     try {
       const response = await http(connection.url + path, { method, cache: 'no-store', credentials: 'omit', redirect: 'error',
         headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30_000) })
-      const data = response.status === 204 ? null : await response.json()
-      if (!response.ok) return { data: null, error: Object.assign(new Error(data?.message ?? data?.error ?? 'No se pudo completar la solicitud.'), { code: response.status === 401 ? '401' : data?.code ?? String(response.status) }) }
+      let data = null
+      try { data = response.status === 204 ? null : await response.json() }
+      catch (error) { if (response.ok) throw error }
+      if (!response.ok) {
+        const fallback = response.status === 401 ? 'Inicia sesión nuevamente.' : 'No se pudo completar la solicitud.'
+        const message = typeof data?.message === 'string' ? data.message : typeof data?.error === 'string' ? data.error : fallback
+        return { data: null, error: Object.assign(new Error(message), { code: response.status === 401 ? '401' : typeof data?.code === 'string' ? data.code : String(response.status) }) }
+      }
       return { data, error: null }
     } catch { return { data: null, error: Object.assign(new Error('No se pudo conectar con el servidor. Intenta nuevamente.'), { code: 'NETWORK_ERROR' }) } }
+  }
+  async function request(path: string, method: string, body?: unknown, token?: string): Promise<Result> {
+    await enterRequest()
+    try { return await sendRequest(path, method, body, token) }
+    finally { leaveRequest() }
   }
   async function session(): Promise<Session | null> {
     if (signingOut) return null
@@ -37,15 +65,15 @@ export function createPostgresClient(connection: Connection, options: Options): 
     if (pending) return pending
     const work = async () => {
       const stored = read()
-      if (stored && stored.refresh_token !== current?.refresh_token) current = stored
+      if (stored && stored.refresh_token !== current?.refresh_token) updateCurrent(stored)
       if (!current || (current.expires_at ?? 0) > now() / 1000 + 30) return current
       const started = revision, refresh = current.refresh_token
       const result = await request('/auth/v1/token?grant_type=refresh_token', 'POST', { refresh_token: refresh })
       if (started !== revision) return current
       if (result.error) {
         const newer = read()
-        if (newer && newer.refresh_token !== refresh) { current = newer; return newer }
-        if (result.error.code !== 'NETWORK_ERROR' && result.error.code !== '503') save(null, 'SIGNED_OUT')
+        if (newer && newer.refresh_token !== refresh) { updateCurrent(newer); return newer }
+        if (result.error.code !== 'NETWORK_ERROR' && !/^5\d\d$/.test(result.error.code ?? '')) save(null, 'SIGNED_OUT')
         return null
       }
       save(result.data as Session, 'TOKEN_REFRESHED'); return current
@@ -54,12 +82,29 @@ export function createPostgresClient(connection: Connection, options: Options): 
       ? navigator.locks.request(options.storageKey, work) : work()).finally(() => { pending = null })
     return pending
   }
+  async function authorizedRequest(path: string, method: string, body?: unknown): Promise<{ result: Result; session: Session | null; rejected?: boolean }> {
+    const identity = current?.user.id, version = authorizationVersion
+    const changed = () => signingOut || !current || current.user.id !== identity || authorizationVersion !== version
+    const cancelled = () => ({ result: { data: null, error: Object.assign(new Error('Inicia sesión nuevamente.'), { code: '401' }) }, session: null })
+    while (true) {
+      if (changed()) return cancelled()
+      const s = await session()
+      if (!s || changed()) return cancelled()
+      await enterRequest()
+      if (changed()) { leaveRequest(); return cancelled() }
+      // Waiting for a slot may outlive the bearer. Release before renewing, so
+      // a refresh never waits on slots held by requests waiting for that refresh.
+      if (current?.access_token !== s.access_token || (current.expires_at ?? 0) <= now() / 1000 + 30) { leaveRequest(); continue }
+      try {
+        const result = await sendRequest(path, method, body, s.access_token)
+        const rejected = result.error?.code === '401' && !changed() && current?.access_token === s.access_token
+        if (rejected) save(null, 'SIGNED_OUT')
+        return { result, session: s, rejected }
+      } finally { leaveRequest() }
+    }
+  }
   async function authorized(path: string, method: string, body?: unknown): Promise<Result> {
-    const s = await session()
-    if (!s) return { data: null, error: Object.assign(new Error('Inicia sesión nuevamente.'), { code: '401' }) }
-    const result = await request(path, method, body, s.access_token)
-    if (result.error?.code === '401' && current?.access_token === s.access_token) save(null, 'SIGNED_OUT')
-    return result
+    return (await authorizedRequest(path, method, body)).result
   }
   class Builder implements PromiseLike<Result> {
     private value: Query
@@ -87,31 +132,34 @@ export function createPostgresClient(connection: Connection, options: Options): 
       const s = await session()
       if (!s) return { data: { session: null }, error: null }
       const validating = revision
-      const result = await request('/auth/v1/user', 'GET', undefined, s.access_token)
-      if (validating !== revision) return { data: { session: current }, error: null }
+      const { result, session: validated, rejected } = await authorizedRequest('/auth/v1/user', 'GET')
+      if (validating !== revision && !rejected) return { data: { session: current }, error: null }
       if (result.error) {
-        if (result.error.code === '401' && current?.access_token === s.access_token) save(null, 'SIGNED_OUT')
         return { data: { session: null }, error: result.error }
       }
-      return { data: { session: s }, error: null }
+      return { data: { session: validated }, error: null }
     },
     async signInWithPassword(input: { email: string; password: string }) {
-      const started = revision, result = await request('/auth/v1/token?grant_type=password', 'POST', input)
-      if (!result.error && started === revision) save(result.data as Session, 'SIGNED_IN')
+      const started = revision, version = authorizationVersion, result = await request('/auth/v1/token?grant_type=password', 'POST', input)
+      if (!result.error && started === revision && version === authorizationVersion) save(result.data as Session, 'SIGNED_IN')
       return { data: { session: result.error ? null : current }, error: result.error }
     },
     async signOut() {
-      signingOut = true
-      const s = pending ? await pending : current
+      const initial = current
+      signingOut = true; authorizationVersion++
+      const version = authorizationVersion
+      const renewed = pending ? await pending : null
+      const s = renewed && authorizationVersion === version && renewed.user.id === initial?.user.id ? renewed : initial
       if (s) {
         const result = await request('/auth/v1/logout', 'POST', {}, s.access_token)
         if (result.error && result.error.code !== '401') { signingOut = false; return result }
       }
-      save(null, 'SIGNED_OUT'); signingOut = false; return { error: null }
+      if (authorizationVersion === version) save(null, 'SIGNED_OUT')
+      signingOut = false; return { error: null }
     },
     onAuthStateChange(callback: (event: string, s: Session | null) => void) {
       listeners.add(callback)
-      const sync = (event: StorageEvent) => { if (event.key === options.storageKey) { current = read(); revision++; callback(current ? 'TOKEN_REFRESHED' : 'SIGNED_OUT', current) } }
+      const sync = (event: StorageEvent) => { if (event.key === options.storageKey) { updateCurrent(read()); revision++; callback(current ? 'TOKEN_REFRESHED' : 'SIGNED_OUT', current) } }
       if (typeof window !== 'undefined') window.addEventListener('storage', sync)
       return { data: { subscription: { unsubscribe() { listeners.delete(callback); if (typeof window !== 'undefined') window.removeEventListener('storage', sync) } } } }
     },

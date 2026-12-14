@@ -4,8 +4,8 @@
 
 Frontend y servicios de aplicación instalados en Linux para rc.passa.com.mx,
 con la misma base/cuentas y configuración IA preservada. Cloudflare configurado;
-HTTPS público, permisos e IA aprobados. RCF-054 sigue en verificación por login
-con contraseña y recorrido autenticado en navegador pendientes. Sites 54 permanece
+HTTPS público, permisos, IA y login personal aprobados. RCF-054 sigue en
+verificación por saturación de consultas al recargar la interfaz. Sites 54 permanece
 activo. [Operación, recibos y límites](docker-native.md#estado-y-evidencia).
 
 ## Túnel Linux — RCF-053

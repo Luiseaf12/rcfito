@@ -10,9 +10,11 @@ import { writeFile,chmod,readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 
-let passed=0,linuxHttpChecks=0,linuxServer;
+let passed=0,linuxHttpChecks=0,workspaceStartupChecks=0,linuxServer;
+const workspaceStartups=[];
 function check(value,message){assert.ok(value,message);passed++;}
 function linuxCheck(value,message){check(value,message);linuxHttpChecks++;}
+function startupCheck(value,message){linuxCheck(value,message);workspaceStartupChecks++;}
 const adminId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',viewerId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02',unit='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee11';
 await writeFile('/tmp/native-fixture-password','Native-runtime-fixture-only-2026!',{mode:0o600});
 await chmod('/tmp/native-fixture-password',0o600);
@@ -95,10 +97,17 @@ try {
  await writeFile('/tmp/linux-fixture-root',aiSecret,{mode:0o600});
  const linuxEnv={RCFITO_BACKEND_MODE:'postgres',RCFITO_PUBLIC_ORIGIN:linuxOrigin,RCFITO_BACKEND_URL:base,
    RCFITO_PUBLIC_KEY:linuxKey,RCFITO_AI_CONFIG_SECRET_FILE:'/tmp/linux-fixture-root',RCFITO_API_DATA_DIR:'/tmp/linux-native-storage'};
+ let startupProbe;
  const linuxFetch=async(url,options={})=>{
    if(url.startsWith(base+'/')) {
      const headers=new Headers(options.headers);
      for(const name of ['origin','cookie','oai-sites-authorization'])assert.equal(headers.has(name),false,`No private/browser header forwarded: ${name}`);
+     const probe=startupProbe;
+     if(probe&&new URL(url).pathname==='/rest/v1/query'){
+       probe.entered++;probe.active++;probe.maximum=Math.max(probe.maximum,probe.active);
+       if(probe.entered===4)probe.ready.resolve();
+       try{await probe.gate.promise;return await fetch(url,options);}finally{probe.active--;}
+     }
      return fetch(url,options);
    }
    assert.equal(url,'https://api.openai.com/v1/responses','Only synthetic inference is allowed outside the native API');
@@ -138,6 +147,67 @@ try {
  linuxCheck(linuxAdmin.status===200&&/^[a-f0-9]{64}$/.test(linuxAdmin.body.access_token)&&linuxAdmin.body.user.id===adminId,'Linux admin opaque login');
  linuxCheck(linuxViewer.status===200&&/^[a-f0-9]{64}$/.test(linuxViewer.body.access_token)&&linuxViewer.body.user.id===viewerId,'Linux viewer opaque login');
  const la=linuxAdmin.body,lv=linuxViewer.body;
+ // Reproduce the workspace/appearance burst through the actual Linux HTTP
+ // wrapper, native HTTP wrapper, SQL and RLS. Only dialing is adapted so the
+ // production Host/Origin reach the isolated loopback gateway.
+ async function workspaceStartup(label,session){
+   const tables=Object.keys(POSTGRES_TABLES).filter(table=>table!=='user_preferences');
+   assert.equal(tables.length,30,'The workspace burst must retain all 30 tables');
+   const queries=tables.map(table=>({table,action:'select',columns:'*',equals:[],
+     order:POSTGRES_TABLES[table].key.map(column=>({column,ascending:true})),offset:0,limit:500,cardinality:'many'}));
+   const expected=await Promise.all(queries.map(query=>services.data.query(session.access_token,query)));
+   const appearanceQuery={table:'user_preferences',action:'select',columns:['theme'],equals:[{column:'user_id',value:session.user.id}],order:[],offset:0,limit:500,cardinality:'maybeOne'};
+   const expectedAppearance=await services.data.query(session.access_token,appearanceQuery);
+   const storageKey=`startup-${label}`,saved=new Map([[storageKey,JSON.stringify(session)]]);
+   const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
+   const counts=new Map();let active=0,maximum=0;
+   const transport=async(url,options)=>{
+     const target=new URL(url);assert.equal(target.origin,linuxOrigin);
+     assert.equal(target.pathname,'/supabase/rest/v1/query');
+     const table=JSON.parse(options.body).table;counts.set(table,(counts.get(table)??0)+1);
+     active++;maximum=Math.max(maximum,active);
+     try{return await new Promise((resolve,reject)=>{
+       const request=httpRequest({hostname:'127.0.0.1',port:linuxServer.address().port,path:target.pathname+target.search,method:options.method,
+         headers:{...Object.fromEntries(new Headers(options.headers)),host:new URL(linuxOrigin).host,origin:linuxOrigin}},response=>{
+         const chunks=[];response.on('data',chunk=>chunks.push(chunk));response.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:response.statusCode,headers:response.headers})));
+       });
+       request.on('error',reject);request.setTimeout(20000,()=>request.destroy(new Error('Workspace fixture request timed out')));request.end(options.body);
+     });}finally{active--;}
+   };
+   const client=createPostgresClient({url:linuxOrigin+'/supabase',key:linuxKey,backend:'postgres'},{storage,storageKey,fetch:transport});
+   const probe={ready:Promise.withResolvers(),gate:Promise.withResolvers(),entered:0,active:0,maximum:0};startupProbe=probe;
+   const reads=queries.map(query=>{
+     let builder=client.from(query.table).select('*');for(const {column} of query.order)builder=builder.order(column);
+     return builder.range(0,499);
+   });
+   const burst=Promise.all([...reads,client.from('user_preferences').select('theme').eq('user_id',session.user.id).maybeSingle()]);
+   let deadline;
+   try{
+     await Promise.race([probe.ready.promise,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('Workspace barrier did not reach four real backend requests')),20000);})]);
+     // All 31 PromiseLike reads are scheduled before the server can signal this
+     // I/O barrier. Holding those responses makes a missing queue fail without
+     // relying on database speed or on a fixed pause between requests.
+     startupCheck([...counts.values()].reduce((sum,value)=>sum+value,0)===4,`Linux ${label} startup holds exactly four transport requests while 27 wait`);
+     startupCheck(probe.entered===4&&probe.maximum===4,`Linux ${label} startup holds four actual native backend requests`);
+   }finally{clearTimeout(deadline);probe.gate.resolve();}
+   let results;try{results=await burst;}finally{startupProbe=undefined;}
+   startupCheck(results.every(result=>result.error===null),`Linux ${label} startup completes all workspace and appearance requests`);
+   startupCheck(results.length===31&&results.slice(0,30).every(result=>Array.isArray(result.data)),`Linux ${label} startup returns all 30 table arrays and appearance`);
+   startupCheck(maximum===4&&probe.maximum===4,`Linux ${label} startup never exceeds four requests in flight`);
+   startupCheck(counts.size===31&&[...counts.values()].every(value=>value===1),`Linux ${label} startup executes each table exactly once without retries`);
+   assert.deepEqual(results.slice(0,30).map(result=>result.data),expected,`Linux ${label} startup preserves complete SQL/RLS rows`);
+   startupCheck(true,`Linux ${label} startup preserves every expected SQL/RLS row`);
+   assert.deepEqual(results[30].data,expectedAppearance,`Linux ${label} startup preserves own appearance`);
+   startupCheck(true,`Linux ${label} startup preserves own saved appearance`);
+   const loaded=Object.fromEntries(tables.map((table,index)=>[table,results[index].data]));
+   const profile=loaded.profiles.find(row=>row.id===session.user.id);
+   startupCheck(profile?.active===true&&profile.role===label&&(label==='admin'||profile.menu_permissions.includes('queries')),`Linux ${label} startup retains active identity, role and menu permissions`);
+   startupCheck(loaded.agricultural_units.length===(label==='admin'?2:1)&&loaded.agricultural_units.some(row=>row.id===unit),`Linux ${label} startup retains assigned agricultural scope`);
+   startupCheck(loaded.user_agricultural_units.some(row=>row.user_id===viewerId&&row.agricultural_unit_id===unit),`Linux ${label} startup retains the viewer assignment`);
+   workspaceStartups.push({role:label,requests:[...counts.values()].reduce((sum,value)=>sum+value,0),maxTransportInFlight:maximum,maxBackendInFlight:probe.maximum,tables:tables.length,appearance:true,retries:0});
+ }
+ await workspaceStartup('admin',la);
+ await workspaceStartup('viewer',lv);
  const units={table:'agricultural_units',action:'select',columns:['id','name']};
  const [linuxAll,linuxAssigned]=await Promise.all([gateway('/supabase/rest/v1/query','POST',units,la.access_token),gateway('/supabase/rest/v1/query','POST',units,lv.access_token)]);
  linuxCheck(linuxAll.status===200&&linuxAll.body.length===2,'Linux administrator sees both units through real RLS');
@@ -194,5 +264,6 @@ try {
  check(!(await admin.auth.signOut()).error,'native logout');
  check((await admin.auth.getSession()).data.session===null,'logout clears frontend session');
  assert.equal(passed-linuxHttpChecks,71,'All original 71 native HTTP controls remain required');
- console.log(JSON.stringify({ok:true,checks:passed,httpChecks:passed,linuxHttpChecks,tables:Object.keys(POSTGRES_TABLES).length,rpcs:Object.keys(POSTGRES_RPCS).length,postgres:true,sitesProxy:true,linuxProxy:true,syntheticInference:true}));
+ assert.equal(linuxHttpChecks-workspaceStartupChecks,37,'All original 37 Linux HTTP controls remain required');
+ console.log(JSON.stringify({ok:true,checks:passed,httpChecks:passed,linuxHttpChecks,workspaceStartupChecks,workspaceStartups,tables:Object.keys(POSTGRES_TABLES).length,rpcs:Object.keys(POSTGRES_RPCS).length,postgres:true,sitesProxy:true,linuxProxy:true,syntheticInference:true}));
 }finally{if(linuxServer)await new Promise(done=>{linuxServer.close(done);linuxServer.closeAllConnections();});await new Promise(done=>server.close(done));await config.pool.end();}

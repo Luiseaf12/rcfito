@@ -5,15 +5,22 @@
 `npm run test:linux-native` cubre el runtime y el comprobador HTTPS con fixtures.
 `npm run qa:linux-native` comprueba imágenes reales, 30 HTTP, Nginx y permisos
 de almacenamiento en recursos aislados sin puertos. `npm run qa:native` conserva
-71 HTTP previos y añade 37 a través del gateway Linux sobre PostgreSQL real,
-con 49 SQL. La instalación aprobó 62 comprobaciones HTTPS LAN antes/después
+71 HTTP previos y 59 a través del gateway Linux sobre PostgreSQL real,
+con 49 SQL. Se conservan los 37 controles Linux originales y se añaden 22 de
+arranque concurrente: administrador/lector, 30 tablas y apariencia, máximo
+cuatro solicitudes, resultados completos frente a SQL/RLS y una sola ejecución
+por consulta. El cliente añade once regresiones focales (27 en total) para
+cola, fallos, estados HTTP vacíos, expiración durante la espera, cambio de
+identidad y refresh/logout. La instalación aprobó
+62 comprobaciones HTTPS LAN antes/después
 de reiniciar servicios nuevos y persistencia de IA cifrada. Tras configurar
 Cloudflare aprobaron 62 controles HTTPS públicos, 38 recursos y 20 controles
 autenticados con sesiones temporales, incluida inferencia IA real sin guardar
 configuración ni negocio. El comprobador HTTPS tiene 14 pruebas con fixtures; conserva el
 hash del HTML fuente y valida solo las dos inserciones Cloudflare fijadas.
-Login con contraseña y recorrido autenticado en navegador pendientes; Sites 54
-sigue activo. [Evidencia, comandos y límites](docker-native.md#verificación-pública).
+Login personal, navegación e IA desde la interfaz comprobados; la recarga del
+cliente corregido sigue pendiente de instalar/verificar. Sites 54 continúa
+activo. [Evidencia, comandos y límites](docker-native.md#verificación-pública).
 
 ## Túnel Linux — RCF-053
 

@@ -94,7 +94,8 @@ guardan en el sitio donde se realicen. Los datos de negocio permanecen compartid
 handlers con proveedor simulado. `npm run qa:linux-native` verifica las imágenes
 reales de frontend/aplicación con fixtures HTTP, sin publicar puertos. Además,
 `npm run qa:native` comprueba PostgreSQL real: las 71 verificaciones HTTP originales
-se conservan y se agregan 37 a través del servicio Linux, junto con 49 SQL.
+se conservan y se agregan 59 a través del servicio Linux (37 originales y 22 de
+arranque concurrente), junto con 49 SQL.
 Las pruebas usan recursos aislados identificados; no ejecutan fixtures en operación.
 
 En operación comprobar TLS/Host/rutas, configuración pública, salud PostgreSQL,
@@ -104,9 +105,9 @@ las pruebas. Revertir la entrada nueva no requiere modificar la base compartida.
 
 ## Estado y evidencia
 
-RCF-054 permanece en verificación: Cloudflare configurado y pruebas públicas
-aprobadas, con login mediante contraseña y recorrido autenticado en navegador
-pendientes. Sites 54 continúa activo y sin cambios durante esta comprobación.
+RCF-054 permanece en verificación: Cloudflare, login personal y pruebas públicas
+aprobados. La recarga autenticada reprodujo una saturación de consultas que se
+corrige antes de cerrar. Sites 54 continúa activo durante esta comprobación.
 
 ### Instalación Linux y recuperación
 
@@ -114,8 +115,8 @@ Instalación completada y comprobada en LAN el 2026-12-14.
 Las imágenes `eljeque/rcfito-web:cdc7da622d4d` y
 `eljeque/rcfito-api:cdc7da622d4d` corresponden a la fuente
 `cdc7da622d4d3c029366f7155619dc960bc4cdf0`, con revisión OCI y transferencia
-verificadas. La revisión actual prepara documentación y comprobadores, sin volver
-a desplegar el runtime ni sustituir esas imágenes.
+verificadas. Esa instalación se conserva como evidencia. La corrección del cliente
+se libera por separado y no requiere cambiar la API ni la base de datos.
 
 CI de esa revisión aprobó estándar, regresión 411/411, 47 pruebas nativas,
 13 del runtime Linux, tipos/build, 49 SQL/108 HTTP y 32 controles Docker.
@@ -186,9 +187,23 @@ rotación de refresh y logout del lector, y se revocaron ambas familias temporal
 No se guardaron datos de negocio ni configuración. Recibo local de metadatos, sin tokens:
 `.artifacts/public-verification/private/auth-ai-receipt.json`.
 
-El navegador abrió el login inicial tanto del dominio como de Sites sin mensajes
-de consola de nivel warning/error. No se usaron contraseñas personales; falta
-comprobar login con contraseña y el recorrido de la interfaz autenticada con el
-Propietario. Las sesiones operativas anteriores no prueban ese login. Sites 54,
-su audiencia, R2 y el publicador se conservaron activos. Las pruebas públicas no
-modificaron datos de negocio ni requirieron otro despliegue.
+El Propietario cambió su contraseña desde la terminal privada y confirmó su
+entrada en el dominio. El navegador observó sesión y menús de administrador,
+usuarios/asignaciones, búsqueda/paginación/detalle de catálogo, proyectos,
+aplicaciones/detalle, grupos, consultas y captura IA. La prueba de conexión IA
+desde esa sesión respondió; recargar su estado conservó la configuración y la
+fecha de prueba guardada. No se guardaron datos de negocio ni preferencias.
+
+La recarga reprodujo un fallo intermitente: las 30 consultas de arranque y la
+apariencia exceden el límite de 16 solicitudes de los HTTP wrappers. El 503 vacío
+se clasificaba como error de red y el workspace incompleto mostraba cero menús.
+El cliente nativo limita a cuatro solicitudes simultáneas y conserva el estado
+HTTP cuando el error no contiene JSON. Comprueba la vigencia al conceder cupo,
+renueva fuera de ese cupo y cancela operaciones pendientes al cerrar sesión o
+cambiar de identidad. Cada consulta se envía una vez, sin cambiar límites del
+servidor, Auth, RLS ni permisos. La reproducción y el recorrido previo
+se conservan en `.artifacts/public-verification/ui-before-fix.json`.
+
+Pendiente instalar y comprobar esa corrección en el dominio y Sites. Se conservan
+su audiencia, R2 y el publicador; los resultados anteriores no acreditan todavía
+la recarga del frontend corregido.
