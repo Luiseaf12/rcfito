@@ -78,6 +78,37 @@ diagnóstico y revisar estado antes de recuperar. Revertir una imagen no reviert
 datos; conciliar nuevas escrituras antes de devolver el frontend al origen
 anterior. Los servicios anteriores y respaldos se conservan para recuperación.
 
+## Cambio privado de contraseña
+
+La interfaz actual no ofrece cambio de contraseña. El operador puede usar
+[native-user-password.py](../scripts/native-user-password.py) desde una terminal
+SSH privada en el servidor. Sin `--apply` solo consulta la cuenta; con `--apply`
+solicita la contraseña nueva dos veces sin mostrarla. Requiere Python 3.12 con
+`crypt`/BLOWFISH y acceso al Docker local. No acepta contraseñas por argumentos,
+variables de entorno, archivos ni tuberías.
+
+```sh
+ssh -t administrator@192.168.20.13 "python3 /home/administrator/rcfito-app/scripts/native-user-password.py --email cuenta@example.test --apply"
+```
+
+Sustituir el correo ficticio por la cuenta de RCFito. Usar entre 12 y 256
+caracteres; los espacios cuentan y se conservan. La herramienta calcula
+SHA-256/bcrypt antes de enviar únicamente el verificador a PostgreSQL. Cambia
+una credencial en `rcfito`, conserva identidad, estado, perfil y asignaciones,
+y revoca sus familias/sesiones en la misma transacción. Los bloqueos tienen
+un tiempo límite; si no se confirma el resultado, comprobar la cuenta
+antes de repetir. No reinicia servicios ni modifica otras bases.
+
+Ambos sitios usan esa misma cuenta: el cambio afecta RCFito en el dominio nuevo
+y en Sites. Después es necesario iniciar sesión de nuevo en cada origen. No
+cambia la contraseña del proveedor de correo. La instalación del script no
+cambia contraseñas: el Propietario elige y confirma la nueva desde su terminal.
+
+El 2026-12-14 se instaló con modo 0700, comprobando SHA-256, el verificador de una
+entrada sintética en memoria y la consulta de la cuenta en modo lectura. No se
+ejecutó `--apply` sobre cuentas de operación desde el agente. Recibo local:
+`.artifacts/public-verification/password-helper-installed.json`.
+
 ## Estado y evidencia
 
 Implementación y ensayo aislado aprobados: 47 pruebas nuevas; 49 controles SQL y

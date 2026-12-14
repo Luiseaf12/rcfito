@@ -73,7 +73,8 @@ Los conectores existentes comparten el túnel
 El hostname requiere también su registro DNS hacia ese túnel. No se crea ni se
 cambia DNS desde este despliegue. Antes del DNS se puede probar HTTPS desde la LAN
 con resolución explícita del dominio al servidor, manteniendo validación TLS.
-La verificación pública y de navegador depende de que termine esa configuración.
+El Propietario confirmó la configuración manual el 2026-12-14; la comprobación
+pública posterior se registra en [Verificación pública](#verificación-pública).
 
 ## Recuperación de IA y pruebas
 
@@ -85,8 +86,8 @@ comprobarlos. El importador usa creación condicional y rechaza sobrescribir.
 Si el objeto no existe, registrar explícitamente que ambos orígenes siguen sin
 configuración; no generar otra clave ni afirmar que se migró un objeto ausente.
 
-Comparar descifrado y metadatos de configuración sin inferencia real. R2 y el
-directorio Linux son almacenes independientes: modificaciones futuras de IA se
+Durante la transferencia, comparar descifrado y metadatos sin inferencia real.
+R2 y el directorio Linux son almacenes independientes: modificaciones futuras de IA se
 guardan en el sitio donde se realicen. Los datos de negocio permanecen compartidos.
 
 `npm run test:linux-native` comprueba persistencia, cifrado, Auth/permisos y
@@ -103,30 +104,38 @@ las pruebas. Revertir la entrada nueva no requiere modificar la base compartida.
 
 ## Estado y evidencia
 
-Instalación Linux completada y comprobada en LAN el 2026-12-14. Dominio público
-y navegador pendientes de la configuración manual de Cloudflare; Sites continúa
-activo. Las imágenes `eljeque/rcfito-web:cdc7da622d4d` y
+RCF-054 permanece en verificación: Cloudflare configurado y pruebas públicas
+aprobadas, con login mediante contraseña y recorrido autenticado en navegador
+pendientes. Sites 54 continúa activo y sin cambios durante esta comprobación.
+
+### Instalación Linux y recuperación
+
+Instalación completada y comprobada en LAN el 2026-12-14.
+Las imágenes `eljeque/rcfito-web:cdc7da622d4d` y
 `eljeque/rcfito-api:cdc7da622d4d` corresponden a la fuente
 `cdc7da622d4d3c029366f7155619dc960bc4cdf0`, con revisión OCI y transferencia
-verificadas. Los cambios posteriores de cierre afectan documentación y comprobadores.
+verificadas. La revisión actual prepara documentación y comprobadores, sin volver
+a desplegar el runtime ni sustituir esas imágenes.
 
 CI de esa revisión aprobó estándar, regresión 411/411, 47 pruebas nativas,
 13 del runtime Linux, tipos/build, 49 SQL/108 HTTP y 32 controles Docker.
 [CI PostgreSQL/Linux](https://github.com/Luiseaf12/rcfito/actions/runs/49388049809) y
 [CI de imágenes/aplicación](https://github.com/Luiseaf12/rcfito/actions/runs/49388049747).
-El comprobador HTTPS añade cinco pruebas con fixtures.
+La CI de cierre de `54fd354702bfc961a20f08c1c8a792f28479ba93` también quedó
+aprobada. Estos resultados son históricos: no certifican los cambios actuales.
 
 Los 62 controles HTTPS LAN aprobaron antes y después de reiniciar solo los
 servicios nuevos: 24 controles funcionales y hashes exactos de 38 recursos. TLS
 verificó identidad, cadena y SNI para rc.passa.com.mx; no se omitió validación
 del certificado. Ambos contenedores quedaron healthy y con reinicio automático.
 El código desplegado de los 11 módulos del servidor coincide byte por byte con
-el candidato; la aplicación reutiliza Auth/PostgreSQL sin modificar sus servicios.
+la fuente de instalación; la aplicación reutiliza Auth/PostgreSQL sin modificar
+sus servicios.
 
 El objeto cifrado de IA se copió sin sobrescritura, conservando bytes y raíz.
 Su descifrado, modelo/revisión y persistencia tras reinicio se comprobaron desde
-la aplicación instalada. No hubo inferencia real ni acceso con contraseñas de
-personas; Auth/RLS/login se probaron con fixtures aislados y PostgreSQL real.
+la aplicación instalada. En esa instalación no hubo inferencia real ni acceso con
+contraseñas de personas; Auth/RLS/login se probaron con fixtures aislados y PostgreSQL real.
 La configuración original continúa en Sites y no se modificó.
 
 La recuperación temporal se publicó en Sites 53 y se retiró en Sites 54
@@ -140,8 +149,46 @@ conserva en el diagnóstico; no se afirma identidad global sin cambios ni se
 revirtió el servicio ajeno. El archivo default de Nginx se conservó y solo se
 agregó el bloque rc.passa.com.mx mediante recarga sin reiniciar su contenedor.
 
-Recibos locales en `.artifacts/full-linux/`: imágenes, proxy, 62 controles LAN
-antes/después, continuidad de Sites y comparación del servidor. Los recibos de
+Recibos locales de instalación en `.artifacts/full-linux/`: imágenes, proxy,
+62 controles LAN antes/después, continuidad de Sites y comparación del servidor. Los recibos de
 exportación/importación y persistencia de IA están en su subcarpeta privada.
-DNS y ruta Cloudflare siguen pendientes: no se atribuye acceso público ni QA
-de navegador del dominio hasta que el Propietario los configure.
+
+### Verificación pública
+
+El 2026-12-14, después de la configuración manual de Cloudflare, aprobaron
+62 controles HTTPS mediante DNS normal: 24 funcionales y 38 recursos.
+TLS verificó cadena, identidad y SNI de rc.passa.com.mx. Recibo local:
+`.artifacts/public-verification/https-final.json`.
+
+Para una nueva comprobación, usar el manifiesto del build instalado y otro
+archivo de salida, conservando los recibos anteriores:
+
+```sh
+node scripts/linux-deployment-check.mjs --manifest .artifacts/full-linux/public-assets.json --output .artifacts/public-verification/https-new-check.json
+```
+
+Los 37 recursos no HTML mantienen su SHA exacto. Para `/` y `/index.html` se
+valida el SHA del HTML fuente después de comprobar exclusivamente el par de
+scripts Cloudflare observado, con dos disposiciones fijadas por hash completo.
+Solo varían los dos Ray coincidentes con `CF-Ray` y su timestamp base64 canónico
+dentro de la ventana de frescura; código, atributos, orden, espacios y saltos siguen
+fijados. El recibo distingue `rawSha256`, `projectSha256` y
+`edgeAdditionsValidated`. Las 14 pruebas del comprobador y una revisión
+independiente aprobaron sin bloqueantes. Los recibos de los rechazos previos
+se conservaron; no se relajó el hash del proyecto ni el de los demás recursos.
+
+La verificación autenticada aprobó 20 controles mediante sesiones operativas
+de cinco minutos emitidas para administrador y lector: identidad/perfil,
+agrícolas asignadas, RLS y denegaciones de escritura/IA del lector. Una llamada
+real al proveedor, con entrada sintética, comprobó IA mediante la prueba de
+configuración sin `PUT`; revisión y `testedAt` quedaron intactos. Se comprobó
+rotación de refresh y logout del lector, y se revocaron ambas familias temporales.
+No se guardaron datos de negocio ni configuración. Recibo local de metadatos, sin tokens:
+`.artifacts/public-verification/private/auth-ai-receipt.json`.
+
+El navegador abrió el login inicial tanto del dominio como de Sites sin mensajes
+de consola de nivel warning/error. No se usaron contraseñas personales; falta
+comprobar login con contraseña y el recorrido de la interfaz autenticada con el
+Propietario. Las sesiones operativas anteriores no prueban ese login. Sites 54,
+su audiencia, R2 y el publicador se conservaron activos. Las pruebas públicas no
+modificaron datos de negocio ni requirieron otro despliegue.

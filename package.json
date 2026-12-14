@@ -18,6 +18,8 @@
     "build:frontend": "tsc -b && vite build",
     "consultas": "node scripts/query-cli.mjs",
     "test:native": "node --test test/postgres-auth.test.mjs test/postgres-data.test.mjs test/postgres-server.test.mjs test/postgres-client.test.ts",
+    "test:native-password": "node --test test/native-user-password.test.mjs",
+    "qa:native-password": "node test/native-user-password-sql.mjs",
     "qa:native": "node scripts/native-postgres-test.mjs",
     "test:tunnel-linux": "node --test test/linux-tunnel-runtime.test.mjs test/linux-tunnel-check.test.mjs",
     "test:linux-native": "node --test test/linux-runtime.test.mjs test/linux-deployment-check.test.mjs",

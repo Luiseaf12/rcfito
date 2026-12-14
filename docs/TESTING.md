@@ -6,9 +6,14 @@
 `npm run qa:linux-native` comprueba imágenes reales, 30 HTTP, Nginx y permisos
 de almacenamiento en recursos aislados sin puertos. `npm run qa:native` conserva
 71 HTTP previos y añade 37 a través del gateway Linux sobre PostgreSQL real,
-con 49 SQL. En operación aprobaron 62 comprobaciones HTTPS LAN antes/después
-de reiniciar servicios nuevos y persistencia de IA cifrada. Sites sigue activo;
-DNS/Cloudflare manual y navegador público pendientes. [Evidencia y límites](docker-native.md#estado-y-evidencia).
+con 49 SQL. La instalación aprobó 62 comprobaciones HTTPS LAN antes/después
+de reiniciar servicios nuevos y persistencia de IA cifrada. Tras configurar
+Cloudflare aprobaron 62 controles HTTPS públicos, 38 recursos y 20 controles
+autenticados con sesiones temporales, incluida inferencia IA real sin guardar
+configuración ni negocio. El comprobador HTTPS tiene 14 pruebas con fixtures; conserva el
+hash del HTML fuente y valida solo las dos inserciones Cloudflare fijadas.
+Login con contraseña y recorrido autenticado en navegador pendientes; Sites 54
+sigue activo. [Evidencia, comandos y límites](docker-native.md#verificación-pública).
 
 ## Túnel Linux — RCF-053
 
@@ -35,6 +40,14 @@ aprobados. Los límites y recibos actuales están en
 
 ## Comandos
 
+El procedimiento de contraseña aprobó siete pruebas focales y 44 controles
+reales en PostgreSQL 17.2 con Python 3.12/crypt: claves anteriores/nuevas,
+espacios, Unicode, entradas largas, revocación, rollback, identidad/destino,
+otras cuentas y concurrencia con login/refresh. Un interbloqueo puede cancelar
+una transacción; el ensayo verifica rollback completo y ausencia de accesos
+residuales. No se usan cuentas ni contraseñas de operación. El workflow nativo
+fija Python 3.12 y conserva estos recibos de fixtures.
+
 Node.js 24 y npm. Ejecutar `npm ci` antes de checks de aplicación.
 
 | Comando | Alcance |
@@ -44,6 +57,8 @@ Node.js 24 y npm. Ejecutar `npm ci` antes de checks de aplicación.
 | `npm run a11y:contrast` | 20 pares de colores del tema claro; complementar con navegador y la matriz de RCF-006. |
 | `npm run build` | Tipos y build Vite de producción a `dist/`. |
 | `npm run docs:check` | Versión, hashes, mapa, enlaces de entradas y excepciones del estándar. |
+| `npm run test:native-password` | Entradas privadas, TTY, confirmación, verificador y errores del procedimiento de contraseña. |
+| `npm run qa:native-password` | Python 3.12/crypt real y PostgreSQL 17.2 aislado: cambio, conservación, revocación, rollback y concurrencia con login. |
 | `node scripts/backend-test.mjs` | SQL, RLS y transacciones en PostgreSQL efímero, sin puertos. |
 | `node scripts/backend-applications-test.mjs` | Migraciones y 116 comprobaciones SQL de regresión/aplicaciones en contenedor efímero; Auth stub. |
 | `node scripts/backend-integration.mjs --fresh --cleanup` | Auth, REST, RPC, Edge y RLS reales en stack Supabase aislado. |

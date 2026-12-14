@@ -3,9 +3,10 @@
 ## Aplicación Docker nativa — RCF-054
 
 Frontend y servicios de aplicación instalados en Linux para rc.passa.com.mx,
-con la misma base/cuentas y configuración IA preservada. HTTPS LAN y reinicios
-aprobados; Cloudflare manual y comprobación pública pendientes. Sites permanece
-activo. [Operación, recibos y límites](docker-native.md).
+con la misma base/cuentas y configuración IA preservada. Cloudflare configurado;
+HTTPS público, permisos e IA aprobados. RCF-054 sigue en verificación por login
+con contraseña y recorrido autenticado en navegador pendientes. Sites 54 permanece
+activo. [Operación, recibos y límites](docker-native.md#estado-y-evidencia).
 
 ## Túnel Linux — RCF-053
 
@@ -22,6 +23,8 @@ usa rcfito del servidor Linux y sesiones nativas. No se recopía negocio ni se
 modifica la audiencia. Instalación, secreto técnico, proxy, respaldos y límites
 de recuperación en [el runbook nativo](native-postgres.md). Las instrucciones
 Supabase siguientes pertenecen a la instalación anterior conservada.
+Para elegir otra contraseña sin compartirla en el chat, usar el
+[procedimiento privado por SSH](native-postgres.md#cambio-privado-de-contraseña).
 
 
 ## Frontend local

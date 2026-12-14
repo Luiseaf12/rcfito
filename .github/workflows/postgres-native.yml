@@ -14,9 +14,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci
       - run: npm test
       - run: npm run test:native
+      - run: npm run test:native-password
+      - run: npm run qa:native-password
       - run: npm run test:tunnel-linux
       - run: docker build -f infra/postgres/Dockerfile.tunnel -t rcfito-linux-tunnel:ci .
       - run: docker run --rm --entrypoint /usr/local/bin/cloudflared rcfito-linux-tunnel:ci --version
@@ -28,5 +33,7 @@ jobs:
         if: always()
         with:
           name: native-postgres-fixtures
-          path: .artifacts/native-qa/
+          path: |
+            .artifacts/native-qa/
+            .artifacts/native-password-qa/
           if-no-files-found: ignore

@@ -6,8 +6,9 @@ afectado y su complemento local.
 
 ## Estado y alcance
 
-RCF-054 instala la aplicación completa en Linux; acceso público pendiente de
-Cloudflare manual. Conservar Sites activo; ver [Docker nativo](docs/docker-native.md).
+RCF-054 permanece en verificación: Cloudflare ya configurado, HTTPS público,
+permisos e IA comprobados. Falta login con contraseña y recorrido autenticado
+en navegador. Conservar Sites activo; ver [Docker nativo](docs/docker-native.md).
 
 Operación actual RCF-052/053: Sites conserva su publicación y usa API propia
 sobre PostgreSQL `rcfito` en Linux, con login/permisos conservados. El túnel y

@@ -11,6 +11,54 @@ class DeploymentCheckError extends Error { constructor(code) { super(code); this
 function demand(value, code) { if (!value) throw new DeploymentCheckError(code); }
 function connectionAddress(value) { demand(value == null || value === '192.168.20.13', 'INVALID_CONNECT_ADDRESS'); return value ?? null; }
 function publicPath(path) { return typeof path === 'string' && /^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/.test(path) && !path.split('/').some(segment => segment.startsWith('.')) && !/^\/(?:api|supabase)(?:\/|$)/.test(path); }
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+// Pins from the public rc.passa.com.mx edge response. Only the two documented
+// Ray/timestamp fields below may vary; project bytes always retain their hash.
+const cloudflareHtmlPins = Object.freeze({
+  beacon: '1228f494adfa03524b5ad8e524054f7f11710f108d426e23999030635f167d1f',
+  jsd: '88b060bc9d7881d667941e07e4a34ca20c2f2d7562a392f336e7037d8650c440',
+  beaconThenJsd: '7544a852def6ffdfb83d1351157bc15ee4f2aa44910e96e85edfb07a0dd732f7',
+  jsdThenBeacon: '7dd4eae3eea9cc6f142f293ef0d703499df1e66dc85d376ba351cea64185895c',
+});
+function verifiedHtml(response, expected, stamp) {
+  const rawSha256 = sha256(response.bytes);
+  if (!expected || rawSha256 === expected) return { bytes: response.bytes,
+    proof: { rawSha256, projectSha256: expected ? rawSha256 : null, projectHashVerified: Boolean(expected), projectBytes: expected ? response.bytes.length : null, edgeAdditionsValidated: false } };
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(response.bytes); }
+  catch { throw new DeploymentCheckError('INVALID_HTML_ENCODING'); }
+  demand(text.includes('https://static.cloudflareinsights.com/beacon.min.js/'), 'RESOURCE_HASH_MISMATCH');
+  const closing = text.lastIndexOf('</body>'), jsdStart = text.lastIndexOf('<script>', closing);
+  const beaconStart = text.lastIndexOf('<script type="module"', closing);
+  demand(closing >= 0 && text.indexOf('</body>') === closing && jsdStart >= 0 && beaconStart >= 0, 'HTML_INJECTION_NOT_RECOGNIZED');
+  // The two observed edge layouts have separate full-block pins. Their order,
+  // separator and trailing newline are exact, rather than whitespace-normalized.
+  const beaconFirst = beaconStart < jsdStart, first = Math.min(beaconStart, jsdStart);
+  demand(text[beaconFirst ? jsdStart - 1 : closing - 1] === '\n', 'HTML_INJECTION_NOT_RECOGNIZED');
+  const beacon = text.slice(beaconStart, beaconFirst ? jsdStart - 1 : closing - 1);
+  const jsd = text.slice(jsdStart, beaconFirst ? closing : beaconStart);
+  const pairHash = beaconFirst ? cloudflareHtmlPins.beaconThenJsd : cloudflareHtmlPins.jsdThenBeacon;
+  demand(sha256(beacon) === cloudflareHtmlPins.beacon, 'CLOUDFLARE_ADDITION_CHANGED');
+  const parameters = [...jsd.matchAll(/\br:'([^']*)'/g)], query = [...jsd.matchAll(/\?ray=([^'"]*)/g)], times = [...jsd.matchAll(/\bt:'([^']*)'/g)];
+  demand(parameters.length === 1 && query.length === 1 && times.length === 1, 'HTML_INJECTION_NOT_RECOGNIZED');
+  const ray = parameters[0][1], queryRay = query[0][1], encodedTime = times[0][1];
+  const headerRay = /^([a-f0-9]{16})-[A-Z]{3}$/.exec(response.headers.get('cf-ray') ?? '')?.[1];
+  demand(/^[a-f0-9]{16}$/.test(ray) && ray === queryRay && ray === headerRay, 'CLOUDFLARE_RAY_MISMATCH');
+  demand(/^[A-Za-z0-9+/]{14}==$/.test(encodedTime), 'CLOUDFLARE_TIMESTAMP_INVALID');
+  const decodedTime = Buffer.from(encodedTime, 'base64').toString('ascii');
+  const timestamp = Number(decodedTime) * 1000;
+  demand(/^\d{10}$/.test(decodedTime) && Buffer.from(decodedTime).toString('base64') === encodedTime
+    && Number.isFinite(stamp) && timestamp <= stamp + 5000 && timestamp >= stamp - 300_000, 'CLOUDFLARE_TIMESTAMP_INVALID');
+  const canonical = jsd.replace(`r:'${ray}'`, "r:'<ray>'").replace(`?ray=${queryRay}`, '?ray=<ray>').replace(`t:'${encodedTime}'`, "t:'<timestamp>'");
+  const canonicalPair = beaconFirst ? beacon + '\n' + canonical : canonical + beacon + '\n';
+  demand(sha256(canonical) === cloudflareHtmlPins.jsd && sha256(canonicalPair) === pairHash, 'CLOUDFLARE_ADDITION_CHANGED');
+  // Remove exactly the byte range whose full scripts and placement were pinned.
+  const bytes = Buffer.from(text.slice(0, first) + text.slice(closing));
+  const projectSha256 = sha256(bytes);
+  demand(projectSha256 === expected, 'RESOURCE_HASH_MISMATCH');
+  return { bytes, proof: { rawSha256, projectSha256, projectHashVerified: true, projectBytes: bytes.length, edgeAdditionsValidated: true,
+    edgeAdditions: { beaconSha256: cloudflareHtmlPins.beacon, canonicalJsdSha256: cloudflareHtmlPins.jsd, canonicalPairSha256: pairHash } } };
+}
 export function validateDeploymentManifest(value) {
   if (value == null) return [];
   demand(Array.isArray(value) && value.length > 0 && value.length <= 500, 'INVALID_MANIFEST');
@@ -65,11 +113,13 @@ export async function checkLinuxDeployment({ connectAddress = null, manifest = n
   try {
     connectAddress = connectionAddress(connectAddress);
     const entries = validateDeploymentManifest(manifest);
+    const indexHash = entries.find(item => item.path === '/index.html')?.sha256;
     let entry;
     await check('FRONTEND_HTML', async () => {
       const response = await request('/'); status(response, 200); demand(response.headers.get('content-type')?.includes('text/html'), 'INVALID_HTML_TYPE');
       demand(response.headers.get('cache-control')?.includes('no-store'), 'HTML_CACHE_NOT_PRIVATE');
-      const html = response.bytes.toString('utf8'); demand(/<html(?:\s|>)/i.test(html), 'INVALID_FRONTEND'); withoutSites(response);
+      const checked = verifiedHtml(response, indexHash, now()); Object.assign(currentMeta, checked.proof);
+      const html = checked.bytes.toString('utf8'); demand(/<html(?:\s|>)/i.test(html), 'INVALID_FRONTEND'); withoutSites(response);
       entry = html.match(/src="(\/assets\/[A-Za-z0-9_.-]+\.js)"/)?.[1]; demand(entry, 'MISSING_FRONTEND_ENTRY');
     });
     await check('PUBLIC_POSTGRES_CONFIG', async () => {
@@ -94,7 +144,12 @@ export async function checkLinuxDeployment({ connectAddress = null, manifest = n
     await check('FOREIGN_ORIGIN_HEALTH_DENIED', async () => { status(await request('/supabase/auth/v1/health', { headers: { origin: 'https://foreign.example.invalid' } }), 403); });
     for (const item of entries) await check('RESOURCE:' + item.path, async () => {
       const response = await request(item.path); status(response, 200);
-      const digest = createHash('sha256').update(response.bytes).digest('hex'); demand(digest === item.sha256, 'RESOURCE_HASH_MISMATCH'); assets.push({ path: item.path, sha256: digest, bytes: response.bytes.length });
+      if (item.path === '/index.html') {
+        const checked = verifiedHtml(response, item.sha256, now()); Object.assign(currentMeta, checked.proof);
+        assets.push({ path: item.path, sha256: checked.proof.projectSha256, bytes: checked.bytes.length, rawBytes: response.bytes.length, ...checked.proof });
+      } else {
+        const digest = sha256(response.bytes); demand(digest === item.sha256, 'RESOURCE_HASH_MISMATCH'); assets.push({ path: item.path, sha256: digest, bytes: response.bytes.length });
+      }
     });
     demand(checks.length >= 24, 'INCOMPLETE_CHECKS');
     return { format: 1, ok: true, origin: deploymentOrigin, connectAddress, startedAt, completedAt: now(), transport: { host: domain, servername: domain, port: 443, tlsVerificationRequired: true, authorizedTLS: true }, checks, assets };
