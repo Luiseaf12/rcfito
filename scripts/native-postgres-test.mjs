@@ -72,7 +72,7 @@ BEGIN
   END LOOP;
 END $qa_owner$;`;
 
-const receipt={ok:false,id,sourceSha256,databaseImage,fixtureOnly:true,sqlChecks:0,httpChecks:0,
+const receipt={ok:false,id,sourceSha256,databaseImage,fixtureOnly:true,sqlChecks:0,httpChecks:0,linuxProxy:false,linuxHttpChecks:0,
   limits:['Sin datos reales, operación, inferencia real ni DNS/TLS exterior.','Ensayo nativo independiente de Supabase; entorno sintético PostgreSQL 17.2.']};
 let failure;
 try{
@@ -123,8 +123,9 @@ try{
       '--entrypoint','node',image,'/qa/http.mjs']);
     let http;
     try{http=JSON.parse(client.out.split(/\r?\n/).filter(Boolean).at(-1));}catch{throw new Error('El harness HTTP no produjo un recibo válido.');}
-    if(http?.ok!==true||!Number.isInteger(http.checks)||http.checks<10||http.postgres!==true||http.sitesProxy!==true)throw new Error('El ensayo HTTP no aprobó todos sus controles.');
-    receipt.httpChecks=http.checks;receipt.http=http;
+    if(http?.ok!==true||!Number.isInteger(http.checks)||http.checks<71||http.postgres!==true||http.sitesProxy!==true
+      ||http.linuxProxy!==true||!Number.isInteger(http.linuxHttpChecks)||http.linuxHttpChecks<30)throw new Error('El ensayo HTTP no aprobó todos sus controles nativos, Sites y Linux.');
+    receipt.httpChecks=http.checks;receipt.http=http;receipt.linuxProxy=true;receipt.linuxHttpChecks=http.linuxHttpChecks;
   }else receipt.httpSkipped='El fixture/harness HTTP aún no existen; solo se acredita SQL.';
   if(JSON.stringify(manifest())!==JSON.stringify(initialManifest))throw new Error('Cambió una fuente durante el ensayo: controles invalidados.');
 }catch(error){
@@ -142,4 +143,4 @@ receipt.ok=!failure;receipt.finishedAt=new Date().toISOString();
 if(failure)receipt.error=failure.message;
 writeFileSync(join(artifact,'receipt.json'),JSON.stringify(receipt,null,2),{mode:0o600});
 if(failure){console.error(failure.message);process.exitCode=1;}
-else console.log(JSON.stringify({ok:true,sqlChecks:receipt.sqlChecks,httpChecks:receipt.httpChecks,sourceSha256,receipt:relative(root,join(artifact,'receipt.json'))}));
+else console.log(JSON.stringify({ok:true,sqlChecks:receipt.sqlChecks,httpChecks:receipt.httpChecks,linuxHttpChecks:receipt.linuxHttpChecks,linuxProxy:receipt.linuxProxy,sourceSha256,receipt:relative(root,join(artifact,'receipt.json'))}));

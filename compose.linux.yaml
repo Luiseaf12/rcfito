@@ -1,0 +1,67 @@
+name: rcfito-linux
+services:
+  web:
+    container_name: rcfito-app-web
+    image: ${RCFITO_FRONTEND_IMAGE:?Indica la imagen frontend con tag de revision}
+    restart: unless-stopped
+    user: "1000:1000"
+    entrypoint: [nginx, -g, "daemon off;"]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 128m
+    tmpfs:
+      - /var/cache/nginx:uid=1000,gid=1000,mode=0700
+      - /var/run:uid=1000,gid=1000,mode=0700
+      - /tmp:uid=1000,gid=1000,mode=0700
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      backend: {}
+      edge:
+        aliases: [rcfito-linux-web]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+  api:
+    container_name: rcfito-app-api
+    image: ${RCFITO_API_IMAGE:?Indica la imagen API con tag de revision}
+    restart: unless-stopped
+    mem_limit: 512m
+    init: true
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PORT: "8081"
+      RCFITO_BACKEND_MODE: postgres
+      RCFITO_BACKEND_URL: http://rcfito-postgres-api:8081
+      RCFITO_PUBLIC_ORIGIN: ${RCFITO_PUBLIC_ORIGIN:?Indica el origen HTTPS publico}
+      RCFITO_PUBLIC_KEY: ${RCFITO_PUBLIC_KEY:?Indica solo la clave anon o publishable existente}
+      RCFITO_API_DATA_DIR: /var/lib/rcfito-api
+      RCFITO_AI_CONFIG_SECRET_FILE: /run/secrets/ai-root
+    volumes:
+      - type: bind
+        source: ${RCFITO_API_DATA_DIR:?Indica la carpeta privada persistente de API}
+        target: /var/lib/rcfito-api
+        bind:
+          create_host_path: false
+    secrets: [ai-root]
+    networks: [backend, postgres]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+networks:
+  backend:
+    internal: true
+  postgres:
+    external: true
+    name: pg-network
+  edge:
+    external: true
+    name: ${RCFITO_EDGE_NETWORK:-nsa-network}
+secrets:
+  ai-root:
+    file: ${RCFITO_AI_SECRET_FILE:?Indica el archivo privado del secreto de cifrado IA}

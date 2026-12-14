@@ -1,0 +1,16 @@
+name: rcfito-linux-build
+services:
+  web:
+    image: ${RCFITO_FRONTEND_IMAGE:?Indica imagen frontend con tag de revision}
+    build:
+      context: ../..
+      dockerfile: infra/linux/Dockerfile.frontend
+      args:
+        RCFITO_REVISION: ${RCFITO_REVISION:?Indica el SHA de la revision validada}
+  api:
+    image: ${RCFITO_API_IMAGE:?Indica imagen API con tag de revision}
+    build:
+      context: ../..
+      dockerfile: infra/linux/Dockerfile.api
+      args:
+        RCFITO_REVISION: ${RCFITO_REVISION:?Indica el SHA de la revision validada}

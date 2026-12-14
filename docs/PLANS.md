@@ -280,3 +280,10 @@ La evidencia de publicación está en OPERATIONS.
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
 | RCF-053 | Mantener Sites disponible con la PC apagada mediante túnel/publicador Linux. | cerrada | Agente principal y especialistas | Linux healthy y reinicio automático configurado; 29 controles antes/después de reiniciar el conector y renovaciones más de 120 s con Windows detenido. Otros 27 contenedores conservados; Site 52 sin cambio de audiencia. | [Corte y evidencia](linux-tunnel.md#estado-y-evidencia) |
+
+
+## Aplicación Docker nativa — RCF-054
+
+| ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
+| --- | --- | --- | --- | --- | --- |
+| RCF-054 | Instalar RCFito completo en Docker con rc.passa.com.mx y la base nativa existente. | en verificación | Agente principal, especialistas y Propietario | Instalar y verificar aplicación/IA conservando Sites. Cloudflare manual por el Propietario. | [Contrato y operación](docker-native.md) |

@@ -4,11 +4,15 @@ import { createPostgresApplication,createPostgresHttpServer,loadPostgresConfigur
 import { createPostgresAuth } from '/app/server/postgres-auth.mjs';
 import { createPostgresData,POSTGRES_TABLES,POSTGRES_RPCS } from '/app/server/postgres-data.mjs';
 import { createSiteWorker } from '/app/server/site-worker.mjs';
+import { createLinuxHttpServer,loadLinuxConfiguration } from '/app/server/linux-server.mjs';
 import { createPostgresClient } from './postgres-client.ts';
-import { writeFile,chmod } from 'node:fs/promises';
+import { writeFile,chmod,readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
 
-let passed=0;
+let passed=0,linuxHttpChecks=0,linuxServer;
 function check(value,message){assert.ok(value,message);passed++;}
+function linuxCheck(value,message){check(value,message);linuxHttpChecks++;}
 const adminId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',viewerId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02',unit='eeeeeeee-eeee-4eee-8eee-eeeeeeeeee11';
 await writeFile('/tmp/native-fixture-password','Native-runtime-fixture-only-2026!',{mode:0o600});
 await chmod('/tmp/native-fixture-password',0o600);
@@ -82,7 +86,113 @@ try {
  check((await raw('/auth/v1/user','GET',undefined,renewed.body.access_token)).status===401,'rotated child revoked');
  check((await raw('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:renewed.body.refresh_token})).status===401,'rotated refresh revoked');
  check((await raw('/auth/v1/user','GET',undefined,a.access_token)).status===200,'other session retained');
+
+ // Real Linux HTTP gateway -> existing native HTTP API -> PostgreSQL/RLS.
+ // Only the external inference service is simulated; identities, SQL and sessions are real.
+ const linuxOrigin='https://rc.passa.com.mx',linuxKey='sb_publishable_native_fixture';
+ const aiSecret='Linux-native-fixture-root-secret-at-least-32-characters';
+ const providerKey='Linux-fictitious-provider-key-only-2026';
+ await writeFile('/tmp/linux-fixture-root',aiSecret,{mode:0o600});
+ const linuxEnv={RCFITO_BACKEND_MODE:'postgres',RCFITO_PUBLIC_ORIGIN:linuxOrigin,RCFITO_BACKEND_URL:base,
+   RCFITO_PUBLIC_KEY:linuxKey,RCFITO_AI_CONFIG_SECRET_FILE:'/tmp/linux-fixture-root',RCFITO_API_DATA_DIR:'/tmp/linux-native-storage'};
+ const linuxFetch=async(url,options={})=>{
+   if(url.startsWith(base+'/')) {
+     const headers=new Headers(options.headers);
+     for(const name of ['origin','cookie','oai-sites-authorization'])assert.equal(headers.has(name),false,`No private/browser header forwarded: ${name}`);
+     return fetch(url,options);
+   }
+   assert.equal(url,'https://api.openai.com/v1/responses','Only synthetic inference is allowed outside the native API');
+   assert.equal(new Headers(options.headers).get('authorization'),'Bearer '+providerKey);
+   const body=JSON.parse(options.body);
+   assert.equal(body.text.format.name,'rcfito_ai_configuration_test');
+   return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"ok":true}'}]}]});
+ };
+ async function startLinux() {
+   linuxServer=createLinuxHttpServer(await loadLinuxConfiguration(linuxEnv),{fetch:linuxFetch});
+   await new Promise(done=>linuxServer.listen(0,'127.0.0.1',done));
+ }
+ async function closeLinux() {
+   const current=linuxServer;linuxServer=undefined;
+   await new Promise(done=>{current.close(done);current.closeAllConnections();});
+ }
+ async function gateway(path,method='GET',body,token,extra={}) {
+   // Fetch deliberately ignores Host overrides; use a real raw HTTP client to
+   // exercise the domain Nginx will forward while dialing the isolated loopback.
+   return new Promise((resolve,reject)=>{
+     const request=httpRequest({hostname:'127.0.0.1',port:linuxServer.address().port,path,method,
+       headers:{host:new URL(linuxOrigin).host,origin:linuxOrigin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...extra}},response=>{
+       let text='';response.setEncoding('utf8');response.on('data',chunk=>text+=chunk);
+       response.on('end',()=>{try{resolve({status:response.statusCode,body:JSON.parse(text)});}catch(error){reject(error);}});
+     });
+     request.on('error',reject);request.setTimeout(20000,()=>request.destroy(new Error('Linux fixture request timed out')));
+     request.end(body===undefined?undefined:JSON.stringify(body));
+   });
+ }
+ await startLinux();
+ const linuxPublic=await gateway('/rcfito-config.json');
+ linuxCheck(linuxPublic.status===200&&JSON.stringify(linuxPublic.body)===JSON.stringify({mode:'postgres',managed:true,url:'/supabase',key:linuxKey}),'Linux native public configuration');
+ linuxCheck((await gateway('/rcfito-config.json','GET',undefined,undefined,{host:'foreign.invalid'})).status===404,'Linux foreign Host denied');
+ linuxCheck((await gateway('/supabase/auth/v1/health')).status===200,'Linux native health bridge');
+ const linuxAdmin=await gateway('/supabase/auth/v1/token?grant_type=password','POST',{email:'http-admin@example.invalid',password:'Native-http-fixture-2026!'});
+ const linuxViewer=await gateway('/supabase/auth/v1/token?grant_type=password','POST',{email:'http-viewer@example.invalid',password:'Native-http-fixture-2026!'});
+ linuxCheck(linuxAdmin.status===200&&/^[a-f0-9]{64}$/.test(linuxAdmin.body.access_token)&&linuxAdmin.body.user.id===adminId,'Linux admin opaque login');
+ linuxCheck(linuxViewer.status===200&&/^[a-f0-9]{64}$/.test(linuxViewer.body.access_token)&&linuxViewer.body.user.id===viewerId,'Linux viewer opaque login');
+ const la=linuxAdmin.body,lv=linuxViewer.body;
+ const units={table:'agricultural_units',action:'select',columns:['id','name']};
+ const [linuxAll,linuxAssigned]=await Promise.all([gateway('/supabase/rest/v1/query','POST',units,la.access_token),gateway('/supabase/rest/v1/query','POST',units,lv.access_token)]);
+ linuxCheck(linuxAll.status===200&&linuxAll.body.length===2,'Linux administrator sees both units through real RLS');
+ linuxCheck(linuxAssigned.status===200&&linuxAssigned.body.length===1&&linuxAssigned.body[0].id===unit,'Linux reader sees only assigned unit through real RLS');
+ const writeDenied=await gateway('/supabase/rest/v1/query','POST',{table:'agricultural_units',action:'insert',values:{code:'LINUX_DENIED',name:'No autorizado'}},lv.access_token);
+ linuxCheck(writeDenied.status===403&&writeDenied.body.code==='42501','Linux viewer insert rejected by PostgreSQL');
+ const adminSettings=await gateway('/api/ai-settings','GET',undefined,la.access_token);
+ linuxCheck(adminSettings.status===200&&adminSettings.body.storageReady===true&&adminSettings.body.configured===false,'Linux admin opens unconfigured private IA storage');
+ linuxCheck(!JSON.stringify(adminSettings.body).includes(aiSecret),'Linux settings never expose root secret');
+ linuxCheck((await gateway('/api/ai-settings','GET',undefined,lv.access_token)).status===403,'Linux viewer cannot configure IA with native profile');
+ linuxCheck((await gateway('/api/application-draft','POST',{message:'Texto ficticio'},lv.access_token)).status===403,'Linux viewer cannot generate capture');
+ const linuxHistory=await gateway('/api/application-query','POST',{query:{operation:'historial'}},lv.access_token);
+ linuxCheck(linuxHistory.status===200&&typeof linuxHistory.body.result.revision==='string','Linux application query uses real RPC/RLS with query permission');
+ linuxCheck((await gateway('/api/application-query','POST',{query:{operation:'historial'}},undefined)).status===401,'Linux anonymous application query denied');
+ const noQuery=await gateway('/api/application-query','POST',{query:{operation:'historial'}},'0'.repeat(64));
+ linuxCheck(noQuery.status===401,'Linux forged native identity denied before SQL query');
+ const profile=(await admin.from('profiles').select('access_version,menu_permissions').eq('id',viewerId).single()).data;
+ async function updateViewer(active,menus,version) {
+   return gateway('/supabase/rest/v1/rpc/set_user_menu_access','POST',{p_user_id:viewerId,p_role:'viewer',p_active:active,
+     p_agricultural_unit_ids:[unit],p_menu_permissions:menus,p_expected_version:version},la.access_token);
+ }
+ linuxCheck((await updateViewer(true,profile.menu_permissions.filter(menu=>menu!=='queries'),profile.access_version)).status===200,'Linux admin updates real menu permissions');
+ linuxCheck((await gateway('/api/application-query','POST',{query:{operation:'historial'}},lv.access_token)).status===403,'Linux removed query menu takes effect immediately');
+ linuxCheck((await updateViewer(false,profile.menu_permissions,profile.access_version+1)).status===200,'Linux admin deactivates fixture profile through guarded RPC');
+ linuxCheck((await gateway('/supabase/auth/v1/user','GET',undefined,lv.access_token)).status===401,'Linux inactive profile loses native identity immediately');
+ linuxCheck((await gateway('/api/application-query','POST',{query:{operation:'historial'}},lv.access_token)).status===401,'Linux inactive profile loses IA query access');
+ linuxCheck((await gateway('/supabase/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:lv.refresh_token})).status===401,'Linux inactive profile cannot renew session');
+ linuxCheck((await updateViewer(true,profile.menu_permissions,profile.access_version+2)).status===200,'Linux administrator restores isolated fixture profile');
+ const activeViewer=await gateway('/supabase/auth/v1/token?grant_type=password','POST',{email:'http-viewer@example.invalid',password:'Native-http-fixture-2026!'});
+ linuxCheck(activeViewer.status===200,'Linux viewer can sign in after explicit reactivation');
+ const proof=await gateway('/api/ai-settings/test','POST',{apiKey:providerKey,model:'fixture-model',revision:null},la.access_token);
+ linuxCheck(proof.status===200&&typeof proof.body.testToken==='string','Linux IA verifies synthetic provider with native administrator');
+ const saved=await gateway('/api/ai-settings','PUT',{apiKey:providerKey,model:'fixture-model',revision:null,testToken:proof.body.testToken},la.access_token);
+ linuxCheck(saved.status===200&&saved.body.source==='saved'&&saved.body.configured===true,'Linux encrypts IA configuration into persistent storage');
+ const aiObjectName=createHash('sha256').update('rcfito/ai-settings.json').digest('hex')+'.json';
+ const disk=await readFile('/tmp/linux-native-storage/'+aiObjectName,'utf8');
+ linuxCheck(!disk.includes(providerKey)&&!disk.includes(aiSecret),'Linux persistent IA object contains neither plaintext secret');
+ await closeLinux();await startLinux();
+ const reopened=await gateway('/api/ai-settings','GET',undefined,la.access_token);
+ linuxCheck(reopened.status===200&&reopened.body.revision===saved.body.revision&&reopened.body.model==='fixture-model','Linux IA configuration survives gateway restart and decrypts with original root');
+ linuxCheck(!JSON.stringify(reopened.body).includes(providerKey)&&!JSON.stringify(reopened.body).includes(aiSecret),'Linux recovered settings expose only sanitized metadata');
+ const rotation=await gateway('/supabase/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:activeViewer.body.refresh_token});
+ linuxCheck(rotation.status===200,'Linux native refresh rotates tokens');
+ linuxCheck((await gateway('/supabase/auth/v1/user','GET',undefined,activeViewer.body.access_token)).status===401,'Linux old access revoked after refresh');
+ linuxCheck((await gateway('/supabase/auth/v1/logout','POST',{},activeViewer.body.access_token)).status===200,'Linux logout with old token revokes entire session family');
+ linuxCheck((await gateway('/supabase/auth/v1/user','GET',undefined,rotation.body.access_token)).status===401,'Linux refreshed access rejected after family logout');
+ linuxCheck((await gateway('/supabase/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:rotation.body.refresh_token})).status===401,'Linux refreshed renewal rejected after family logout');
+ linuxCheck((await raw('/auth/v1/user','GET',undefined,a.access_token)).status===200,'Linux session operations preserve existing Sites-compatible session');
+ linuxCheck((await gateway('/supabase/auth/v1/logout','POST',{},la.access_token)).status===200,'Linux admin logs out');
+ linuxCheck((await gateway('/supabase/auth/v1/user','GET',undefined,la.access_token)).status===401,'Linux admin access revoked');
+ linuxCheck((await raw('/auth/v1/user','GET',undefined,a.access_token)).status===200,'Other administrator family retained across Linux logout');
+ await closeLinux();
+
  check(!(await admin.auth.signOut()).error,'native logout');
  check((await admin.auth.getSession()).data.session===null,'logout clears frontend session');
- console.log(JSON.stringify({ok:true,checks:passed,httpChecks:passed,tables:Object.keys(POSTGRES_TABLES).length,rpcs:Object.keys(POSTGRES_RPCS).length,postgres:true,sitesProxy:true}));
-}finally{await new Promise(done=>server.close(done));await config.pool.end();}
+ assert.equal(passed-linuxHttpChecks,71,'All original 71 native HTTP controls remain required');
+ console.log(JSON.stringify({ok:true,checks:passed,httpChecks:passed,linuxHttpChecks,tables:Object.keys(POSTGRES_TABLES).length,rpcs:Object.keys(POSTGRES_RPCS).length,postgres:true,sitesProxy:true,linuxProxy:true,syntheticInference:true}));
+}finally{if(linuxServer)await new Promise(done=>{linuxServer.close(done);linuxServer.closeAllConnections();});await new Promise(done=>server.close(done));await config.pool.end();}
