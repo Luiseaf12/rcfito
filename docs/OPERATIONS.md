@@ -1,5 +1,14 @@
 # Operación y publicación
 
+## Backend PostgreSQL propio — RCF-052
+
+La adaptación gestionada conserva Sites y su configuración IA; su API propia
+usa rcfito del servidor Linux y sesiones nativas. No se recopía negocio ni se
+modifica la audiencia. Instalación, secreto técnico, proxy, respaldos y límites
+de recuperación en [el runbook nativo](native-postgres.md). Las instrucciones
+Supabase siguientes pertenecen a la instalación anterior conservada.
+
+
 ## Frontend local
 
 Node.js 24 y npm:

@@ -77,7 +77,7 @@ export function createSiteWorker(assets = {}, settings = {}, services = {}) {
         if (path === '/rcfito-config.json') {
           if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Método no permitido.' }, 405);
           // La conexión sigue siendo real aunque la PC o el registro estén caídos.
-          return json({ mode: 'supabase', managed: true, url: '/supabase', key: settings.key });
+          return json({ mode: settings.mode === 'postgres' ? 'postgres' : 'supabase', managed: true, url: '/supabase', key: settings.key });
         }
         if (path === '/api/tunnel') {
           if (request.method === 'GET') {

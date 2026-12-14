@@ -1,5 +1,5 @@
 {
-  "mode": "supabase",
+  "mode": "postgres",
   "url": "/supabase",
   "managed": true,
   "key": "sb_publishable_JQ_6s4B8a4oGiCY1pXYNRD_jfMKsesL"

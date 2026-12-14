@@ -13,7 +13,7 @@ import { ErrorAlert, errorMessage, SaveButton } from './shared'
 export function AiSettingsCard() {
   const { isAdmin, mode, connection, loadAiSettings, testAiSettings, saveAiSettings } = useWorkspace()
   if (!isAdmin) return null
-  return <AiSettingsForm available={mode === 'supabase' && !!connection?.managed} loadAiSettings={loadAiSettings} testAiSettings={testAiSettings} saveAiSettings={saveAiSettings} />
+  return <AiSettingsForm available={mode !== 'demo' && !!connection?.managed} loadAiSettings={loadAiSettings} testAiSettings={testAiSettings} saveAiSettings={saveAiSettings} />
 }
 
 type AiSettingsFormProps = {
@@ -93,7 +93,7 @@ export function AiSettingsForm({ available, loadAiSettings, testAiSettings, save
   return <Card>
     <CardHeader><div className="section-header"><CardTitle className="flex items-center gap-2"><KeyRound aria-hidden="true" />Inteligencia artificial</CardTitle><Badge variant={status?.configured ? 'default' : 'secondary'}>{loading ? 'Consultando…' : status?.configured ? 'Activa' : 'Pendiente de configurar'}</Badge></div><CardDescription>La configuración es común a esta instalación y solo puede cambiarla la administración.</CardDescription></CardHeader>
     <CardContent className="flex flex-col gap-5">
-      {!available && <Alert><AlertTitle>Se requiere conexión real de administración</AlertTitle><AlertDescription>Ingresa a Supabase con una cuenta administradora y usa la conexión gestionada para configurar la IA del servidor.</AlertDescription></Alert>}
+      {!available && <Alert><AlertTitle>Se requiere conexión real de administración</AlertTitle><AlertDescription>Ingresa con una cuenta administradora y usa la conexión gestionada de esta instalación para configurar la IA.</AlertDescription></Alert>}
       {available && status && !status.storageReady && <Alert><AlertTitle>El almacenamiento seguro no está listo</AlertTitle><AlertDescription>La administración del servidor debe habilitar el almacenamiento de configuración antes de probar o guardar.</AlertDescription></Alert>}
       <form id={formId} onSubmit={event => { event.preventDefault(); void save() }} noValidate>
         <fieldset disabled={busy || !available || !status?.storageReady} className="min-w-0">

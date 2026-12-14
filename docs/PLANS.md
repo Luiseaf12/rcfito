@@ -267,3 +267,9 @@ La evidencia de publicación está en OPERATIONS.
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
 | RCF-049 | Mostrar los nombres de ingredientes debajo del producto en lugar de su conteo. | cerrada | Agente principal | Fuente 76f85a2 en GitHub, Docker healthy y Sites 50. 409 pruebas, tipos/build/checker, CI del SHA en rama/main y QA ficticio escritorio/móvil 375 px aprobados; 99 controles posteriores. | [Alcance y aceptación](flows/catalogs.md#ingredientes-visibles-en-productos--rcf-049) |
+
+## Backend PostgreSQL propio — RCF-052
+
+| ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
+| --- | --- | --- | --- | --- | --- |
+| RCF-052 | Sustituir Supabase por API propia sobre rcfito conservando login y permisos en Sites. | en verificación | Agente principal, especialistas y revisores | Implementación, 47 pruebas nativas, 49 SQL/71 HTTP y regresión previa aprobadas; autenticación instalada con dos verificadores preservados. Completar QA visual, API y corte de Sites, aislamiento de conexiones y controles publicados. Sin recopia de negocio por decisión del Propietario. | [Contrato y evidencia](native-postgres.md) |

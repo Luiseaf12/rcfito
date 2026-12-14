@@ -1,5 +1,19 @@
 # Seguridad
 
+## Backend PostgreSQL propio — RCF-052
+
+El modo gestionado nuevo utiliza sesiones opacas verificadas en PostgreSQL y
+la cuenta técnica limitada rcfito_runtime. Se mantienen RLS, perfiles activos,
+agrícolas y menús; no se confía en UUID o claims del navegador. Las credenciales
+heredadas se importan privadamente y cada hash se compara con el origen, sin
+copiar contraseñas ni sesiones. HBA limita exclusivamente la cuenta nueva a
+rcfito, conservando las reglas de los demás usuarios. Familias, renovación,
+límites y recuperación en [el contrato nativo](native-postgres.md).
+
+Las secciones de Supabase conservan la evidencia y custodia de la instalación
+anterior; no sustituyen el contrato del nuevo modo.
+
+
 ## Dependencias de desarrollo — RCF-005
 
 Revisión del 2026-11-02: npm reportaba seis alertas, dos bajas y cuatro

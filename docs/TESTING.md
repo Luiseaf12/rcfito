@@ -1,5 +1,17 @@
 # Verificación y evidencia
 
+## Backend PostgreSQL propio — RCF-052
+
+`npm run test:native` cubre transporte, auth, datos y HTTP; `npm run qa:native`
+reconstruye las 17 migraciones con datos ficticios en PostgreSQL 17.2, instala
+el bootstrap nativo y ejecuta 49 controles SQL/71 HTTP. No monta operación ni
+secretos; construye con contexto de fuentes mínimo y limpia solo sus UUID
+etiquetados. Los fallos previos conservan diagnóstico y no cuentan como verdes.
+Regresión 411/411, 47 pruebas nativas, tipos/build y auditoría sin alertas
+aprobados. Los límites y recibos actuales están en
+[la evidencia nativa](native-postgres.md#estado-y-evidencia).
+
+
 ## Comandos
 
 Node.js 24 y npm. Ejecutar `npm ci` antes de checks de aplicación.

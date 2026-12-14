@@ -2,6 +2,12 @@
 
 ## Implementación actual
 
+La adaptación RCF-052 incorpora [API PostgreSQL propia](docs/native-postgres.md)
+y transporte nativo en Sites, conservando las capas de coordinación y dominio.
+Las referencias Supabase siguientes describen el adaptador anterior conservado
+para conexiones manuales y recuperación; el modo gestionado nuevo es PostgreSQL.
+
+
 Frontend React 19, TypeScript y Vite 8, con HashRouter para rutas estáticas en
 Sites y Docker. shadcn usa base Radix y estilo nova; tema local, Geist e iconos
 Lucide. Versiones exactas en [package.json](package.json) y su lockfile.

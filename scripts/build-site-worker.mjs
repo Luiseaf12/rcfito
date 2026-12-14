@@ -26,7 +26,7 @@ function collect(directory) {
 }
 collect(client);
 if (!assets['/index.html']) throw new Error('Falta index.html del frontend.');
-const { key } = JSON.parse(readFileSync(resolve(root, 'public/rcfito-config.json'), 'utf8'));
+const { key, mode } = JSON.parse(readFileSync(resolve(root, 'public/rcfito-config.json'), 'utf8'));
 let role;
 try { role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role; } catch { /* Publishable key. */ }
 if (typeof key !== 'string' || key.startsWith('sb_secret_') || role === 'service_role' || !(key.startsWith('sb_publishable_') || role === 'anon')) throw new Error('El build solo admite una clave pública.');
@@ -50,7 +50,7 @@ if (dist !== resolve(root, 'dist') || lstatSync(dist).isSymbolicLink()) throw ne
 rmSync(dist, { recursive: true });
 mkdirSync(resolve(dist, 'server'), { recursive: true });
 mkdirSync(resolve(dist, '.openai'), { recursive: true });
-writeFileSync(resolve(dist, 'server/index.js'), `${source}\nexport default createSiteWorker(${JSON.stringify(assets)}, ${JSON.stringify({ key })});\n`);
+writeFileSync(resolve(dist, 'server/index.js'), `${source}\nexport default createSiteWorker(${JSON.stringify(assets)}, ${JSON.stringify({ key, mode })});\n`);
 writeFileSync(resolve(dist, '.openai/hosting.json'), readFileSync(resolve(root, '.openai/hosting.json')));
 // Los recursos están embebidos en el ESM; no se envían archivos privados ni fuentes.
 console.log(`Worker preparado: ${Object.keys(assets).length} recursos públicos, ${bytes} bytes antes de codificación.`);

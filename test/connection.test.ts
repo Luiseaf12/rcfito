@@ -104,3 +104,20 @@ test('RCF-045: el adaptador conserva la vía configurada al crear y editar medio
   await writeCommand(client as unknown as Parameters<typeof writeCommand>[0],{type:'save_catalog',kind:'application_methods',record:{id:'medio-ficticio',name:'Riego corregido',active:true,application_route:'irrigation'}})
   assert.deepEqual(captures,[{table:'application_methods',values:{name:'Riego ficticio',active:true,application_route:'irrigation',code:'Riego ficticio'}},{table:'application_methods',id:'medio-ficticio',values:{name:'Riego corregido',active:true,application_route:'irrigation',code:'Riego corregido'}}])
 })
+
+test('RCF-052: la conexión PostgreSQL gestionada reemplaza preferencias antiguas conservando demo explícita', () => {
+  const native:Connection={...managed,backend:'postgres'}
+  assert.deepEqual(resolveConnection({...legacy,key:'sb_publishable_other'},native),native)
+  assert.deepEqual(resolveConnection(legacy,native),native)
+  assert.equal(resolveConnection({mode:'demo'},native),null)
+})
+
+test('RCF-052: las sesiones PostgreSQL no adoptan ni resucitan tokens del backend anterior', () => {
+  const native:Connection={...managed,backend:'postgres'}
+  const oldKey=connectionSessionKey(managed),nextKey=connectionSessionKey(native)
+  assert.notEqual(oldKey,nextKey)
+  const storage=memoryStorage({[oldKey]:fictitiousSession})
+  assert.equal(migrateManagedSession(storage,managed,native),false)
+  assert.equal(storage.getItem(nextKey),null)
+  assert.equal(storage.getItem(oldKey),fictitiousSession)
+})

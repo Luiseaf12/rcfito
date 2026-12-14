@@ -1,0 +1,33 @@
+name: rcfito-postgres
+services:
+  api:
+    container_name: rcfito-postgres-api
+    image: ${RCFITO_POSTGRES_API_IMAGE:?Indica la imagen API con tag de revision}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    ports:
+      - "192.168.20.13:5401:8081"
+    environment:
+      PORT: "8081"
+      RCFITO_PUBLIC_ORIGIN: https://rcfito.paxxa.chatgpt.site
+      RCFITO_DATABASE_HOST: postgres-server
+      RCFITO_DATABASE_PORT: "5432"
+      RCFITO_DATABASE_NAME: rcfito
+      RCFITO_DATABASE_USER: rcfito_runtime
+      RCFITO_DATABASE_PASSWORD_FILE: /run/secrets/database-password
+    secrets: [database-password]
+    networks: [postgres]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+networks:
+  postgres:
+    external: true
+    name: pg-network
+secrets:
+  database-password:
+    file: ${RCFITO_DATABASE_PASSWORD_FILE:?Indica el archivo privado de la credencial PostgreSQL}

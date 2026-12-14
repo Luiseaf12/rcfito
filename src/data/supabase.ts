@@ -3,21 +3,23 @@ import { loadCatalogProductUsage } from './catalog-usage'
 import { reconcileApplicationHistory } from './application-history'
 import { reconcileLotCorrections } from '@/domain/lot-corrections'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createPostgresClient } from './postgres-client'
 import { catalogKinds, emptyWorkspace, type ApplicationChange, type CatalogRecord, type LotCorrection, type ProductLine, type SowingStage, type WorkspaceCommand, type WorkspaceData } from '@/domain/model'
 import { connectionSessionKey, migrateManagedSession, normalizeConnection, resolveConnection, storedConnection, type Connection } from './connection-config'
 
 export type { Connection } from './connection-config'
 const configKey = 'rcfito.supabase.v1'
 let runtimeConnection: Connection | null = null
+export const getManagedConnection = (): Connection | null => runtimeConnection?.managed ? runtimeConnection : null
 export async function loadRuntimeConnection(): Promise<void> {
   const response = await fetch(`${import.meta.env.BASE_URL}rcfito-config.json`, { cache: 'no-store' })
   if (!response.ok) throw new Error('No se pudo consultar la conexión de esta instalación.')
   const config = await response.json()
   if (config.mode === 'demo') { runtimeConnection = null; return }
-  if (config.mode !== 'supabase' || typeof config.url !== 'string' || typeof config.key !== 'string') {
+  if (!['supabase','postgres'].includes(config.mode) || typeof config.url !== 'string' || typeof config.key !== 'string') {
     throw new Error('La configuración de esta instalación está incompleta.')
   }
-  const next = normalizeConnection(config, window.location.href)
+  const next = normalizeConnection({...config,...(config.mode==='postgres'?{backend:'postgres'}:{})}, window.location.href)
   if (next.managed && (new URL(next.url).origin !== window.location.origin || new URL(next.url).pathname !== '/supabase')) {
     throw new Error('La conexión gestionada debe usar el proxy /supabase de esta instalación.')
   }
@@ -44,7 +46,9 @@ export function saveConnection(value: Connection | null): Connection | null {
   localStorage.setItem(configKey,JSON.stringify(connection))
   return connection
 }
-export const connect = (config:Connection) => createClient(config.url,config.key,{auth:{storageKey:connectionSessionKey(config),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
+export const connect = (config:Connection) => config.backend==='postgres'
+  ? createPostgresClient(config,{storageKey:connectionSessionKey(config)})
+  : createClient(config.url,config.key,{auth:{storageKey:connectionSessionKey(config),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
 type Raw = Record<string, unknown>
 const string = (value:unknown) => typeof value==='string'?value:''
 const n = (value:unknown) => Number(value??0)

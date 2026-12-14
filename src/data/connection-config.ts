@@ -1,4 +1,4 @@
-export type Connection = { url: string; key: string; managed?: true }
+export type Connection = { url: string; key: string; managed?: true; backend?: 'postgres' }
 
 export function normalizeConnection(value: Connection, baseUrl?: string): Connection {
   const url = new URL(value.url, baseUrl)
@@ -15,7 +15,7 @@ export function normalizeConnection(value: Connection, baseUrl?: string): Connec
   if (key.startsWith('sb_secret_') || role === 'service_role') {
     throw new Error('Usa únicamente la clave pública publishable o anon. Las claves privadas no pertenecen al navegador.')
   }
-  return { url: `${url.origin}${url.pathname.replace(/\/+$/, '')}`, key, ...(value.managed === true ? { managed: true as const } : {}) }
+  return { url: `${url.origin}${url.pathname.replace(/\/+$/, '')}`, key, ...(value.managed === true ? { managed: true as const } : {}), ...(value.backend === 'postgres' ? { backend: 'postgres' as const } : {}) }
 }
 
 export function storedConnection(value: unknown): Connection | null {
@@ -25,6 +25,7 @@ export function storedConnection(value: unknown): Connection | null {
 
 export function resolveConnection(saved: unknown, runtime: Connection | null, fallback: Connection | null = null): Connection | null {
   if (saved && typeof saved === 'object' && 'mode' in saved && saved.mode === 'demo') return null
+  if (runtime?.managed && runtime.backend === 'postgres') return runtime
   const previous = storedConnection(saved)
   // La clave pública identifica el backend gestionado; una URL vieja del túnel
   // no debe imponerse a su proxy estable. Otros servidores siguen siendo propios.
@@ -33,6 +34,7 @@ export function resolveConnection(saved: unknown, runtime: Connection | null, fa
 }
 
 export function connectionSessionKey(connection: Connection): string {
+  if (connection.backend === 'postgres') return `rcfito-postgres-${encodeURIComponent(connection.key)}-session`
   if (connection.managed) return `rcfito-managed-${encodeURIComponent(connection.key)}-auth-token`
   // Mismo namespace que el cliente Supabase existente para servidores manuales.
   return `sb-${new URL(connection.url).hostname.split('.')[0]}-auth-token`
@@ -41,6 +43,7 @@ export function connectionSessionKey(connection: Connection): string {
 type SessionStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function migrateManagedSession(storage: SessionStorage, previous: Connection | null, current: Connection): boolean {
+  if (current.backend === 'postgres' || previous?.backend === 'postgres') return false
   if (!current.managed || !previous || previous.managed || previous.key !== current.key) return false
   const oldKey = connectionSessionKey(previous)
   const nextKey = connectionSessionKey(current)
