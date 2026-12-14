@@ -6,11 +6,12 @@ afectado y su complemento local.
 
 ## Estado y alcance
 
-Operación actual RCF-052: Sites conserva su publicación y usa API propia sobre
-PostgreSQL `rcfito` en Linux, con login/permisos conservados. El túnel/publicador
-de Windows sigue como entrada. Leer [backend nativo](docs/native-postgres.md)
-para desarrollo, autenticación y operación; Supabase anterior se conserva para
-recuperación. No recopiar negocio ni reinicializar instalaciones.
+Operación actual RCF-052/053: Sites conserva su publicación y usa API propia
+sobre PostgreSQL `rcfito` en Linux, con login/permisos conservados. El túnel y
+publicador también están en Linux; Windows permanece pausado para recuperación.
+Leer [backend nativo](docs/native-postgres.md) y [túnel Linux](docs/linux-tunnel.md).
+Conservar Supabase anterior, sus datos y respaldos. No recopiar negocio ni
+reinicializar instalaciones.
 
 Primera entrega implementada: React + TypeScript + Vite 8, shadcn/Radix,
 catálogos, usuarios/asignaciones y proyectos de siembra. Hay demostración local
@@ -18,10 +19,9 @@ identificada y adaptador real de Supabase Auth/REST/RPC. Supabase de operación 
 frontend Docker están iniciados localmente en `http://127.0.0.1:5180`. Primera
 cuenta, login de administrador y captura persistida tras recargar comprobados;
 dos migraciones aplicadas sin pendientes, con respaldo privado previo a la segunda.
-El HTTPS de prueba usa Cloudflare Quick Tunnel;
-su URL puede cambiar al reiniciar. Sites conserva `/supabase` y el monitor de
-Windows renueva el destino automáticamente al iniciar sesión; ver
-[conexión automática](docs/tunnel-auto-update.md). RCF-010 quedó cerrado por
+El HTTPS usa Cloudflare Quick Tunnel con dirección temporal. Sites conserva
+`/supabase`; el [conector Linux](docs/linux-tunnel.md) renueva el destino sin
+requerir inicio de sesión en Windows. RCF-010 quedó cerrado por
 confirmación del Propietario el 2026-11-01; ver el estado en
 [OPERATIONS](docs/OPERATIONS.md#cierres-confirmados-por-el-propietario).
 

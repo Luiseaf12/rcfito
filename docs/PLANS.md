@@ -279,4 +279,4 @@ La evidencia de publicación está en OPERATIONS.
 
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
-| RCF-053 | Mantener Sites disponible con la PC apagada mediante túnel/publicador Linux. | en verificación | Agente principal y especialistas | Instalar el servicio dedicado, pausar Windows y verificar renovación, reinicio y acceso público independiente. | [Contrato y operación](linux-tunnel.md) |
+| RCF-053 | Mantener Sites disponible con la PC apagada mediante túnel/publicador Linux. | cerrada | Agente principal y especialistas | Linux healthy y reinicio automático configurado; 29 controles antes/después de reiniciar el conector y renovaciones más de 120 s con Windows detenido. Otros 27 contenedores conservados; Site 52 sin cambio de audiencia. | [Corte y evidencia](linux-tunnel.md#estado-y-evidencia) |

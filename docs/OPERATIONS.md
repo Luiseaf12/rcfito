@@ -1,5 +1,13 @@
 # Operación y publicación
 
+## Túnel Linux — RCF-053
+
+La entrada pública y su renovación se ejecutan en `192.168.20.13` mediante
+servicios dedicados con reinicio automático. Sites conserva versión, URL y
+audiencia; Windows permanece pausado y su conector detenido. La PC no es una
+dependencia de la publicación. Instalación, comprobaciones y recuperación en
+[el runbook del túnel Linux](linux-tunnel.md).
+
 ## Backend PostgreSQL propio — RCF-052
 
 La adaptación gestionada conserva Sites y su configuración IA; su API propia

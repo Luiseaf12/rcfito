@@ -1,7 +1,8 @@
 # RCFito
 
 La publicación gestionada utiliza API propia y PostgreSQL `rcfito` en Linux,
-con las cuentas y permisos conservados. Sites y su túnel actual permanecen.
+con las cuentas y permisos conservados. Sites mantiene su URL; el túnel y
+publicador funcionan también en Linux, sin depender de esta PC.
 [Contrato, operación y evidencia](docs/native-postgres.md).
 
 Control de siembras por agrícola, campo y temporada. La primera entrega incluye
@@ -13,16 +14,16 @@ publicada en Docker y ChatGPT Sites.
 Reglas y alcance: [PRODUCT](docs/PRODUCT.md).
 
 [Abrir RCFito en ChatGPT Sites](https://rcfito.paxxa.chatgpt.site).
-Su conexión inicial se prepara para Supabase mediante un Quick Tunnel temporal.
+Su conexión gestionada usa PostgreSQL nativo mediante el Quick Tunnel de Linux.
 La demostración identificada se elige desde Conexión y preferencias.
 La instalación real de este equipo se
 abre en [RCFito local](http://127.0.0.1:5180), con administrador, acceso y guardado
 real comprobados.
-El acceso de prueba desde Sites usa HTTPS exterior y una ruta fija; la PC, la
-sesión de Windows y Docker deben estar activos. La dirección aleatoria se renueva
-con el [actualizador automático](docs/tunnel-auto-update.md).
+El acceso desde Sites usa HTTPS exterior y una ruta fija. El servidor Linux y
+su conexión a internet deben estar activos. La dirección temporal se renueva
+con el [publicador Linux](docs/linux-tunnel.md), incluso con esta PC apagada.
 
-React + TypeScript + Vite 8, controles shadcn/Radix y API de Supabase. El frontend
+React + TypeScript + Vite 8, controles shadcn/Radix y API propia PostgreSQL. El frontend
 puede explorarse con datos ficticios guardados solo en el navegador, o conectarse
 a un servidor Supabase configurado. La demostración no acredita autenticación ni
 permisos de un servidor real.

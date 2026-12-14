@@ -13,11 +13,12 @@ solicitan ni se publican.
 
 Sites conserva URL, audiencia, configuración IA cifrada y secreto existentes.
 El navegador usa transporte nativo; Worker y CLI conservan sus rutas de proxy.
-El Quick Tunnel actual de Windows dirige su entrada limitada a la API Node
-`rcfito-postgres-api` de Linux; esta accede por `pg-network` al PostgreSQL
-existente. No requiere GoTrue, PostgREST ni Edge Functions Supabase. El prefijo
+El [Quick Tunnel Linux](linux-tunnel.md) dirige su entrada limitada a la API
+Node `rcfito-postgres-api`; esta accede por `pg-network` al PostgreSQL existente.
+No requiere GoTrue, PostgREST ni Edge Functions Supabase. El prefijo
 `/supabase` permanece como compatibilidad HTTP, sin servicios Supabase detrás.
-La PC y su publicador/túnel siguen siendo necesarios para esta ruta de acceso.
+Desde RCF-053, conector y publicador funcionan en Linux. Esta PC puede estar
+apagada; su tarea y su grupo de túnel quedan detenidos para recuperación.
 
 | Fuente | Responsabilidad |
 | --- | --- |
@@ -27,7 +28,7 @@ La PC y su publicador/túnel siguen siendo necesarios para esta ruta de acceso.
 | [HTTP](../server/postgres-server.mjs) | Origen, rutas, límites, frecuencia y configuración privada. |
 | [Transporte](../src/data/postgres-client.ts) | Sesión nativa, renovación y operaciones del workspace. |
 | [Compose](../compose.postgres.yaml) | Solo la nueva API, sin administrar PostgreSQL existente. |
-| [Proxy](../infra/postgres/nginx-tunnel.conf) | Guardas y CORS conservados, con destino API nuevo. |
+| [Proxy Linux](../infra/postgres/nginx-linux-tunnel.conf) | Guardas y CORS conservados, con destino API por la red Docker. |
 
 Se conservan UUID, correos y verificadores bcrypt originales de las dos cuentas
 copiadas. [El exportador privado](../scripts/native-auth-export.mjs) consulta solo

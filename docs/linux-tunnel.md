@@ -25,7 +25,7 @@ guardas de rutas/CORS y no expone administración de cuentas ni PostgreSQL.
 Las imágenes base están fijadas por digest. Ambos servicios tienen
 `restart: unless-stopped`; el Docker existente del servidor debe estar habilitado
 al arranque. El runtime, sin privilegios y con raíz de solo lectura, termina si
-muere su hijo para que Docker lo reconstruya. Estado efímero y archivos
+muere su hijo para que Docker lo reinicie. Estado efímero y archivos
 temporales viven en tmpfs. No se reinicia Docker ni el servidor compartido para
 probar la instalación.
 
@@ -41,7 +41,8 @@ sin imprimirla ni rotarla. Directorio privado 0700 y archivo 0600/UID1000.
 Conservar el original Windows para recuperación, sin dejar ambos publicadores
 activos. Antes de la primera publicación Linux, pausar persistentemente la tarea
 Windows mediante `scripts/tunnel-publisher-task.ps1 stop`. Su supervisor respeta
-la pausa; no volver a ejecutar `install` salvo recuperación explícita.
+la pausa; deshabilitar además la tarea Windows. No volver a ejecutar `install`
+salvo recuperación explícita.
 
 Iniciar el Compose con su archivo de entorno explícito. No utilizar las acciones
 `start/site-config` de `backend-tunnel.mjs`, que administran la instalación antigua
@@ -71,5 +72,37 @@ gratuito existente. [Límites oficiales](https://developers.cloudflare.com/tunne
 
 ## Estado y evidencia
 
-Instalación y verificaciones de cierre pendientes. No se atribuye independencia
-de la PC hasta completar la prueba con su conector/publicador detenidos.
+Corte completado el 2026-12-14. Sites conserva versión 52, URL y audiencia
+pública; no fue necesario reconstruir ni republicar su frontend. Imagen
+`eljeque/rcfito-linux-tunnel:8212aa1cc5af`, fuente
+`8212aa1cc5af6d27d112c0304740a9f5d931e182`, cloudflared 2026.10.7. Archivo
+transferido comprobado por SHA-256 y revisión OCI.
+
+22/22 pruebas aprobadas en Linux, incluidas las de permisos privados; Windows
+aprobó 21 y omitió solo esa comprobación exclusiva de Linux. CI de implementación
+aprobó también 411 pruebas de regresión, 47 nativas, tipos/build/checker y
+49 SQL/71 HTTP aislados. [CI de implementación](https://github.com/Luiseaf12/rcfito/actions/runs/49368512233).
+
+Las 29 comprobaciones reales (9 Sites/20 HTTPS) se ejecutaron desde Linux, tanto
+antes como después del reinicio del conector. Con el publicador Windows pausado,
+su tarea deshabilitada y sus dos contenedores detenidos, se observaron renovaciones
+y salud durante 138 segundos: la última renovación ocurrió más de 120 segundos
+después del paro. Reiniciar únicamente el conector Linux produjo otro proceso,
+URL distinta y registro renovado automáticamente; las 29 comprobaciones volvieron
+a aprobar sin publicar otra versión de Sites. No se crearon cuentas ni datos.
+
+Los dos servicios Linux están healthy, sin puertos publicados, raíz de solo
+lectura, UID1000, capacidades retiradas y secreto 0600/UID1000. Docker está
+habilitado al arranque; ambos tienen política unless-stopped. Se probó reinicio
+del conector, no un reinicio completo del servidor compartido ni apagado físico
+de esta PC. La prueba de independencia detuvo sus servicios de conexión.
+
+Las identidades, inicios, conteos de reinicio y ejecución de los 27 contenedores
+preexistentes permanecieron idénticos. PostgreSQL/API y los otros túneles no se
+reiniciaron ni modificaron; no hubo importación ni migración de datos. Revisión
+independiente de código y recibos sin bloqueantes.
+
+Recibos locales sin secretos en `.artifacts/linux-tunnel/`: `initial.json`,
+`independence.json`, `post-restart.json`, `server-before.json`,
+`server-after.json` y `services.json`. La configuración privada permanece fuera
+de Git e imágenes, en la carpeta de operación del servidor.

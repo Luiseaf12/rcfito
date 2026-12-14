@@ -1,5 +1,16 @@
 # Verificación y evidencia
 
+## Túnel Linux — RCF-053
+
+`npm run test:tunnel-linux` aprobó 22/22 en Linux (21 y una omisión exclusiva
+de permisos Linux en Windows). CI añade construcción de la imagen fijada y
+ejecución del binario real. Corte con 29 controles HTTPS/Sites desde Linux,
+renovaciones durante más de 120 segundos con Windows detenido y nueva URL
+registrada automáticamente al reiniciar solo el conector. Los 27 contenedores
+preexistentes conservan identidad/inicio/reinicios. No se reinició el servidor
+completo ni se probaron contraseñas reales. [Recibos y límites](linux-tunnel.md#estado-y-evidencia).
+
+
 ## Backend PostgreSQL propio — RCF-052
 
 `npm run test:native` cubre transporte, auth, datos y HTTP; `npm run qa:native`

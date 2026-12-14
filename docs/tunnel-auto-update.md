@@ -1,5 +1,9 @@
 # Conexión automática del Quick Tunnel
 
+La operación vigente desde RCF-053 está en [el túnel Linux](linux-tunnel.md).
+Esta guía conserva el procedimiento Windows anterior para recuperación; su
+publicador está pausado y su tarea deshabilitada. No activar ambos publicadores.
+
 El Propietario solicitó el 2026-10-31 que Sites actualice su conexión cuando
 cambie la dirección del túnel al reiniciar esta PC. Se conserva el Quick Tunnel
 gratuito y la audiencia que tenga configurada el Site.
