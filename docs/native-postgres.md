@@ -81,7 +81,7 @@ anterior. Los servicios anteriores y respaldos se conservan para recuperación.
 
 Implementación y ensayo aislado aprobados: 47 pruebas nuevas; 49 controles SQL y
 71 HTTP sobre PostgreSQL 17.2 real con fixtures ficticios y puente de Sites.
-Regresión previa 409/409, tipos y build aprobados. DOMPurify actualizado dentro
+Regresión previa 411/411, tipos y build aprobados. DOMPurify actualizado dentro
 del rango existente para corregir una alerta heredada; auditoría npm sin alertas.
 
 Ensayo: `.artifacts/native-qa/4b7450b5-e9c9-4f62-865a-eb305aebbcf4/receipt.json`.
@@ -108,6 +108,9 @@ Imagen y archivo transferido comprobados por hash y etiqueta OCI. Frontend
 Docker y proxy de Windows actualizados y healthy; conector/publicador conservados.
 Vite, Compose del túnel y configuración pública local usan también la API nativa
 sin leer el entorno privado de Supabase para preparar el frontend.
+Vite excluye del acceso HTTP y del watcher las carpetas privadas de este
+checkout. Cuatro comprobaciones locales aprobaron frontend, módulo cliente,
+rechazo 403 de un artefacto ficticio y salud PostgreSQL por el proxy nativo.
 
 Conexiones reales con runtime: rcfito permitida; postgres, activos, dbChatbotPassa
 y socket local rechazados. Sin token, identidad nula y cero agrícolas visibles;
