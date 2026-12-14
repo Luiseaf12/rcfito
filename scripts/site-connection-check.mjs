@@ -29,7 +29,10 @@ try {
     try {
       const state = await (await request('/api/tunnel')).json();
       renewed = state.available === true && state.expiresAt > Date.now() && state.updatedAt >= Date.parse(current.startedAt) - 5000;
-      if (renewed) healthy = (await request('/supabase/auth/v1/health', { headers: { apikey: key } })).status === 200;
+      if (renewed) {
+        const response=await request('/supabase/auth/v1/health', { headers: { apikey: key } });
+        healthy=response.status===200&&(mode!=='postgres'||(await response.json()).backend==='postgres');
+      }
       if (renewed && healthy) break;
     } catch { /* Esperar la renovación del publicador después del arranque. */ }
     await setTimeout(2000);

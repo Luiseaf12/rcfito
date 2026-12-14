@@ -1,5 +1,9 @@
 # RCFito
 
+La publicación gestionada utiliza API propia y PostgreSQL `rcfito` en Linux,
+con las cuentas y permisos conservados. Sites y su túnel actual permanecen.
+[Contrato, operación y evidencia](docs/native-postgres.md).
+
 Control de siembras por agrícola, campo y temporada. La primera entrega incluye
 catálogos, usuarios/asignaciones y proyectos con lotes, subdivisiones y etapas.
 La ampliación de aplicaciones y grupos incluye indicaciones,

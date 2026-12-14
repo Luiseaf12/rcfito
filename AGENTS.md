@@ -6,6 +6,12 @@ afectado y su complemento local.
 
 ## Estado y alcance
 
+Operación actual RCF-052: Sites conserva su publicación y usa API propia sobre
+PostgreSQL `rcfito` en Linux, con login/permisos conservados. El túnel/publicador
+de Windows sigue como entrada. Leer [backend nativo](docs/native-postgres.md)
+para desarrollo, autenticación y operación; Supabase anterior se conserva para
+recuperación. No recopiar negocio ni reinicializar instalaciones.
+
 Primera entrega implementada: React + TypeScript + Vite 8, shadcn/Radix,
 catálogos, usuarios/asignaciones y proyectos de siembra. Hay demostración local
 identificada y adaptador real de Supabase Auth/REST/RPC. Supabase de operación y
@@ -66,6 +72,8 @@ npm test
 npm run typecheck
 npm run build
 npm run docs:check
+npm run test:native
+npm run qa:native
 ```
 
 ## Invariantes
@@ -82,7 +90,7 @@ npm run docs:check
 - Secretos y datos reales quedan fuera de Git, builds, capturas publicadas y ejemplos.
   No leer, modificar ni sobrescribir el `.env` preexistente del usuario.
 - Las pruebas de backend usan su carpeta aislada y nunca alteran otros stacks.
-- La operación usa `.artifacts/production-supabase` y entorno Compose explícito.
+- La instalación anterior usa `.artifacts/production-supabase` y entorno Compose explícito.
   Conservar sus secretos/volúmenes; no repetir preparación ni resetear datos.
   El frontend solo monta configuración pública, nunca el entorno privado.
 - Distinguir demo, pruebas aisladas y operación. No atribuir seguridad o

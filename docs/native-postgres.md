@@ -81,14 +81,48 @@ anterior. Los servicios anteriores y respaldos se conservan para recuperación.
 
 Implementación y ensayo aislado aprobados: 47 pruebas nuevas; 49 controles SQL y
 71 HTTP sobre PostgreSQL 17.2 real con fixtures ficticios y puente de Sites.
-Regresión completa 411/411, tipos y build aprobados. DOMPurify actualizado dentro
+Regresión previa 409/409, tipos y build aprobados. DOMPurify actualizado dentro
 del rango existente para corregir una alerta heredada; auditoría npm sin alertas.
 
 Ensayo: `.artifacts/native-qa/4b7450b5-e9c9-4f62-865a-eb305aebbcf4/receipt.json`.
 Paquete privado: `.artifacts/native-auth/2026-12-14T18-15-27.393Z/`.
 Instalación SQL aprobada en Linux: `provision-20261214T181629646450Z/receipt.json`
 dentro del paquete remoto. Dos verificadores preservados, negocio/metadatos
-previos iguales y resto de HBA intacto. API, publicación y control posterior
-del corte siguen en verificación; no se presentan aún como terminados.
+previos iguales y resto de HBA intacto. Revisión independiente de fuente y
+recibos sin bloqueantes. No se probaron contraseñas reales mediante GUI; se
+comprobó igualdad exacta de sus verificadores y el mecanismo con fixtures.
 
-QA del candidato aislado: 411 pruebas de regresión, 47 nativas, tipos/build/checker y 49 SQL/71 HTTP aprobados; recibo privado nativo .artifacts/native-qa/9b5328fb-ef35-4845-a4ee-4eecec334de4/receipt.json. Navegador con fixtures: login admin/lector, recarga, logout, agrícola única, menús y URL directa bloqueada; móvil de 350 px sin overflow general. Sin cuentas ni escrituras ficticias en operación.
+## Corte publicado — 2026-12-14
+
+Sites versión 52, fuente `10e2acb2027345779cf5c53e3f61af074b186910`, despliegue
+`appgdep_6b20373c71dc8191be9f8094d74331d8`, resultado `succeeded` en
+[RCFito](https://rcfito.paxxa.chatgpt.site), conservando audiencia pública y R2.
+CI de esa fuente aprobada en rama y main: 411 pruebas de regresión, 47 nativas,
+tipos/build/checker y 49 SQL/71 HTTP sobre PostgreSQL real aislado.
+[CI nativa en main](https://github.com/Luiseaf12/rcfito/actions/runs/49362254178).
+
+API Linux healthy con imagen `eljeque/rcfito-postgres-api:20840be93c50`, construida
+desde `20840be93c50ba1103169004dc5b01e09a99d37f`; su código coincide con la fuente
+publicada, cuya revisión posterior añadió solo rutas de arranque y controles.
+Imagen y archivo transferido comprobados por hash y etiqueta OCI. Frontend
+Docker y proxy de Windows actualizados y healthy; conector/publicador conservados.
+Vite, Compose del túnel y configuración pública local usan también la API nativa
+sin leer el entorno privado de Supabase para preparar el frontend.
+
+Conexiones reales con runtime: rcfito permitida; postgres, activos, dbChatbotPassa
+y socket local rechazados. Sin token, identidad nula y cero agrícolas visibles;
+lectura de verificadores denegada. 20 controles HTTPS del túnel y 9 de Sites
+aprobados; salud publicada declara backend postgres y configuración mode postgres.
+Se corrigió el control que consultaba un archivo antiguo de URL: ahora obtiene
+el túnel activo, sin ocultar el fallo anterior.
+
+38 recursos por destino comprobados en Sites y Docker. El HTML de Sites conserva
+el contenido exacto del proyecto y se verifica separadamente el script JSD de
+Cloudflare, con su huella fijada salvo ray/timestamp variables; los demás bytes
+coinciden con el build. No se omite el control HTML ni se elimina esa protección.
+Recibo: `.artifacts/native-publication/published-receipt.json`.
+
+Navegador con fixtures: login admin/lector, recarga, logout, agrícola única,
+menús y URL directa bloqueada; móvil 350 px sin overflow general. Inicio de la
+publicación real abierto en navegador sin usar credenciales de personas. No se
+crearon cuentas ficticias ni se recopiaron tablas de negocio en operación.

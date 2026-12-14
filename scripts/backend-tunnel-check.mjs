@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
+import { readTunnelStatus } from './backend-tunnel.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const { url, key } = JSON.parse(readFileSync(resolve(root, '.artifacts/quick-tunnel/connection.json'), 'utf8'));
+const { url } = readTunnelStatus() ?? {};
+const { key } = JSON.parse(readFileSync(resolve(root,'public/rcfito-config.json'),'utf8'));
 assert.match(url, /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/);
 assert.ok(key.startsWith('sb_publishable_') || JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role === 'anon');
 const origin = 'https://rcfito.paxxa.chatgpt.site';

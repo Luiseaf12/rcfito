@@ -272,4 +272,4 @@ La evidencia de publicación está en OPERATIONS.
 
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
-| RCF-052 | Sustituir Supabase por API propia sobre rcfito conservando login y permisos en Sites. | en verificación | Agente principal, especialistas y revisores | Implementación, 47 pruebas nativas, 49 SQL/71 HTTP y regresión previa aprobadas; autenticación instalada con dos verificadores preservados. Completar QA visual, API y corte de Sites, aislamiento de conexiones y controles publicados. Sin recopia de negocio por decisión del Propietario. | [Contrato y evidencia](native-postgres.md) |
+| RCF-052 | Sustituir Supabase por API propia sobre rcfito conservando login y permisos en Sites. | cerrada | Agente principal, especialistas y revisores | Sites 52 y API PostgreSQL healthy; 411 pruebas, 47 nativas, 49 SQL/71 HTTP, navegador y CI de fuente en rama/main aprobados. Dos verificadores preservados, negocio intacto, runtime aislado de otras bases; 20 HTTPS/9 Site y recursos publicados comprobados. Sin recopia ni cambio de audiencia. | [Corte y evidencia](native-postgres.md#corte-publicado--2026-12-14) |
