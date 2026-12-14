@@ -17,6 +17,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:native
+      - run: npm run test:tunnel-linux
+      - run: docker build -f infra/postgres/Dockerfile.tunnel -t rcfito-linux-tunnel:ci .
+      - run: docker run --rm --entrypoint /usr/local/bin/cloudflared rcfito-linux-tunnel:ci --version
       - run: npm run typecheck
       - run: npm run build
       - run: npm run docs:check

@@ -273,3 +273,10 @@ La evidencia de publicación está en OPERATIONS.
 | ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
 | --- | --- | --- | --- | --- | --- |
 | RCF-052 | Sustituir Supabase por API propia sobre rcfito conservando login y permisos en Sites. | cerrada | Agente principal, especialistas y revisores | Sites 52 y API PostgreSQL healthy; 411 pruebas, 47 nativas, 49 SQL/71 HTTP, navegador y CI de fuente en rama/main aprobados. Dos verificadores preservados, negocio intacto, runtime aislado de otras bases; 20 HTTPS/9 Site y recursos publicados comprobados. Sin recopia ni cambio de audiencia. | [Corte y evidencia](native-postgres.md#corte-publicado--2026-12-14) |
+
+
+## Túnel Linux — RCF-053
+
+| ID | Trabajo | Estado | Responsable | Próxima acción | Fuente |
+| --- | --- | --- | --- | --- | --- |
+| RCF-053 | Mantener Sites disponible con la PC apagada mediante túnel/publicador Linux. | en verificación | Agente principal y especialistas | Instalar el servicio dedicado, pausar Windows y verificar renovación, reinicio y acceso público independiente. | [Contrato y operación](linux-tunnel.md) |

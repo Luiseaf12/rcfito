@@ -18,7 +18,8 @@
     "build:frontend": "tsc -b && vite build",
     "consultas": "node scripts/query-cli.mjs",
     "test:native": "node --test test/postgres-auth.test.mjs test/postgres-data.test.mjs test/postgres-server.test.mjs test/postgres-client.test.ts",
-    "qa:native": "node scripts/native-postgres-test.mjs"
+    "qa:native": "node scripts/native-postgres-test.mjs",
+    "test:tunnel-linux": "node --test test/linux-tunnel-runtime.test.mjs test/linux-tunnel-check.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
