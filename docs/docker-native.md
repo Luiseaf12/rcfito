@@ -105,9 +105,9 @@ las pruebas. Revertir la entrada nueva no requiere modificar la base compartida.
 
 ## Estado y evidencia
 
-RCF-054 permanece en verificación: Cloudflare, login personal y pruebas públicas
-aprobados. La recarga autenticada reprodujo una saturación de consultas que se
-corrige antes de cerrar. Sites 54 continúa activo durante esta comprobación.
+RCF-054 cerrado: Cloudflare, login personal, navegación, recargas, permisos e IA
+comprobados. El cliente corregido está publicado en Linux y Sites 55. Sites
+permanece activo; los datos, usuarios y permisos se conservan.
 
 ### Instalación Linux y recuperación
 
@@ -204,6 +204,44 @@ cambiar de identidad. Cada consulta se envía una vez, sin cambiar límites del
 servidor, Auth, RLS ni permisos. La reproducción y el recorrido previo
 se conservan en `.artifacts/public-verification/ui-before-fix.json`.
 
-Pendiente instalar y comprobar esa corrección en el dominio y Sites. Se conservan
-su audiencia, R2 y el publicador; los resultados anteriores no acreditan todavía
-la recarga del frontend corregido.
+### Cierre de verificación
+
+Corrección publicada desde `a04539a46a5fab938412a9b75c2c03da293e281d` en la imagen
+`eljeque/rcfito-web:a04539a46a5f` y Sites 55, despliegue
+`appgdep_6b20786585dc81919a395efab48a4c1a`, resultado `succeeded`.
+Los 38 recursos de la imagen y del Worker coinciden exactamente. La página
+adicional `50x.html` coincide con la imagen Nginx fijada. Transferencia verificada
+por SHA-256 y etiqueta OCI; solo se recreó el frontend. Las APIs, PostgreSQL,
+conector y proxy de Sites conservaron identidad, inicio y reinicios.
+
+La revisión independiente y CI de esa fuente aprobaron: 411 regresiones,
+58 pruebas nativas (27 del cliente), tipos/build, 49 SQL/130 HTTP, 27 del runtime
+y comprobador HTTPS, 22 del túnel y 32 controles Docker. Se conservan las 71 HTTP
+nativas y 37 Linux originales; las 22 nuevas prueban las dos cargas de 31 lecturas.
+[CI nativa](https://github.com/Luiseaf12/rcfito/actions/runs/49416440550),
+[CI aplicación Linux](https://github.com/Luiseaf12/rcfito/actions/runs/49416440461).
+
+El dominio nuevo aprobó de nuevo 62 controles HTTPS y los 38 recursos del build.
+Sites aprobó página/entrada nuevas, 37 recursos no HTML exactos, configuración
+PostgreSQL y salud 200. No se atribuye un hash HTML completo de Sites a esta
+comprobación; su transformación Cloudflare no se comparó en ese recibo.
+
+Con la sesión personal iniciada por el Propietario, el navegador comprobó
+recargas independientes de Grupos, Usuarios y Resumen: sesión y perfil de
+administrador conservados, 19 menús, apariencia guardada y ausencia del fallo
+de carga/permisos vacíos. Navegación y detalle de consulta funcionaron; a 400 px
+el documento no presentó desbordamiento horizontal general. Consola sin avisos
+ni errores. IA respondió desde la interfaz antes de la corrección y su estado
+guardado se releyó intacto después.
+
+Los conteos y huellas de las 33 tablas de negocio coinciden antes/después de
+actualizar y comprobar el frontend. No se guardaron registros ni preferencias
+durante el recorrido. No se cerró la sesión personal al terminar; logout,
+refresh, lector y mutaciones se verificaron con fixtures PostgreSQL reales y
+con los controles autenticados anteriores. Se conservan audiencia, R2 y
+publicador de Sites; no se retiró esa publicación.
+
+Recibos locales en `.artifacts/public-verification/`: `ui-before-fix.json`,
+`ui-after-fix.json`, `client-fix-image.json`, `client-fix-linux-deployment.json`,
+`client-fix-https.json`, `client-fix-sites.json` y `business-preserved.json`.
+Las huellas de negocio permanecen en la subcarpeta privada; no contienen filas.

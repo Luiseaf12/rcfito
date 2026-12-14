@@ -18,9 +18,11 @@ Cloudflare aprobaron 62 controles HTTPS públicos, 38 recursos y 20 controles
 autenticados con sesiones temporales, incluida inferencia IA real sin guardar
 configuración ni negocio. El comprobador HTTPS tiene 14 pruebas con fixtures; conserva el
 hash del HTML fuente y valida solo las dos inserciones Cloudflare fijadas.
-Login personal, navegación e IA desde la interfaz comprobados; la recarga del
-cliente corregido sigue pendiente de instalar/verificar. Sites 54 continúa
-activo. [Evidencia, comandos y límites](docker-native.md#verificación-pública).
+Login personal, navegación e IA desde la interfaz comprobados. Tres recargas
+independientes del frontend corregido conservaron sesión, perfil, menús y
+apariencia sin errores. Los 33 conteos/huellas de negocio coinciden antes/después.
+Linux y Sites 55 incluyen la corrección; Sites continúa activo.
+[Evidencia, comandos y límites](docker-native.md#cierre-de-verificación).
 
 ## Túnel Linux — RCF-053
 

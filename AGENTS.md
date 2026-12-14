@@ -6,9 +6,9 @@ afectado y su complemento local.
 
 ## Estado y alcance
 
-RCF-054 permanece en verificación: login personal, HTTPS, permisos e IA
-comprobados; se corrige la saturación de consultas al recargar la interfaz.
-Conservar Sites activo; ver [Docker nativo](docs/docker-native.md).
+RCF-054 cerrado: login personal, HTTPS, permisos, IA y recargas comprobados.
+Frontend Linux y Sites 55 incluyen el cliente con consultas acotadas; datos
+conservados y Sites activo. Ver [Docker nativo](docs/docker-native.md).
 
 Operación actual RCF-052/053: Sites conserva su publicación y usa API propia
 sobre PostgreSQL `rcfito` en Linux, con login/permisos conservados. El túnel y
