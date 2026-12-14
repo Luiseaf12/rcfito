@@ -1,7 +1,6 @@
 import { createApplicationAiHandler } from './application-ai.mjs';
 import { createAiSettingsService } from './ai-settings.mjs';
 import { createApplicationChatService } from './application-chat.mjs';
-import { createStorageExportHandler } from './site-storage-export.mjs';
 
 const registryKey = 'rcfito/quick-tunnel.json';
 const leaseMs = 120_000;
@@ -58,7 +57,6 @@ function activeRecord(record, now) {
 export function createSiteWorker(assets = {}, settings = {}, services = {}) {
   const remoteFetch = services.fetch ?? fetch;
   const now = services.now ?? Date.now;
-  const storageExport = createStorageExportHandler({ now });
   async function registry(env) {
     if (!env.BUCKET) return null;
     const object = await env.BUCKET.get(registryKey);
@@ -73,7 +71,6 @@ export function createSiteWorker(assets = {}, settings = {}, services = {}) {
       const url = new URL(request.url);
       const path = url.pathname;
       try {
-        if (path === '/api/migration/ai-settings') return await storageExport(request, env);
         if (path === '/api/ai-settings' || path === '/api/ai-settings/test') return await aiSettings.handle(request, env);
         if (path === '/api/application-draft') return await applicationAi(request, env);
         if (['/api/application-chat', '/api/application-query', '/api/application-transcription'].includes(path)) return await applicationChat.handle(request, env);
