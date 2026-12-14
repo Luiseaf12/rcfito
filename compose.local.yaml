@@ -2,6 +2,6 @@ services:
   web:
     volumes:
       - type: bind
-        source: ./.artifacts/production-supabase/frontend-config.json
+        source: ./.artifacts/native-frontend/frontend-config.json
         target: /usr/share/nginx/html/rcfito-config.json
         read_only: true

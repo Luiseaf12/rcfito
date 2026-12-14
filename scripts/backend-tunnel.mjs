@@ -58,7 +58,7 @@ export function readTunnelStatus() {
 }
 
 function readPublicKey() {
-  const { key } = JSON.parse(readFileSync(resolve(root, '.artifacts/production-supabase/frontend-config.json'), 'utf8'));
+  const { key } = JSON.parse(readFileSync(resolve(root, 'public/rcfito-config.json'), 'utf8'));
   let role;
   try { role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role; } catch { /* Publishable key. */ }
   if (typeof key !== 'string' || key.startsWith('sb_secret_') || role === 'service_role' || !(key.startsWith('sb_publishable_') || role === 'anon')) {

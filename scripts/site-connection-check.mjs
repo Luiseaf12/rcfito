@@ -8,7 +8,7 @@ import { readTunnelStatus } from './backend-tunnel.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const config = publisherConfig(JSON.parse(readFileSync(resolve(root, '.artifacts/quick-tunnel/private/publisher.json'), 'utf8')));
-const { key } = JSON.parse(readFileSync(resolve(root, 'public/rcfito-config.json'), 'utf8'));
+const { key, mode } = JSON.parse(readFileSync(resolve(root, 'public/rcfito-config.json'), 'utf8'));
 let checks = 0;
 async function request(path, options = {}) {
   return fetch(`${config.siteUrl}${path}`, { ...options, headers: { ...options.headers, 'OAI-Sites-Authorization': `Bearer ${config.serviceToken}` }, redirect: 'error', signal: AbortSignal.timeout(15000) });
@@ -18,7 +18,7 @@ function pass(message) { checks++; console.log(`OK ${message}`); }
 try {
   const initial = await request('/rcfito-config.json');
   assert.equal(initial.status, 200);
-  assert.deepEqual(await initial.json(), { mode: 'supabase', managed: true, url: '/supabase', key });
+  assert.deepEqual(await initial.json(), { mode, managed: true, url: '/supabase', key });
   pass('Configuración estable del mismo origen, sin URL del túnel en el navegador.');
 
   const current = readTunnelStatus();
@@ -51,7 +51,10 @@ try {
     assert.equal((await request(path)).status, 404);
     pass(`Ruta restringida: ${path}.`);
   }
-  assert.equal((await request('/supabase/rest/v1/agricultural_units?select=id&limit=0', { headers: { apikey: key } })).status, 401);
+  const anonymous=mode==='postgres'
+    ? await request('/supabase/rest/v1/query',{method:'POST',headers:{'content-type':'application/json',apikey:key},body:JSON.stringify({table:'agricultural_units',action:'select',columns:['id']})})
+    : await request('/supabase/rest/v1/agricultural_units?select=id&limit=0',{headers:{apikey:key}});
+  assert.equal(anonymous.status,401);
   pass('Consulta de datos sin sesión rechazada a través de Sites.');
   assert.equal((await request('/supabase/functions/v1/admin-create-user', { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}' })).status, 401);
   pass('Función privada sin sesión rechazada a través del proxy.');

@@ -9,6 +9,7 @@ const { url, key } = JSON.parse(readFileSync(resolve(root, '.artifacts/quick-tun
 assert.match(url, /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/);
 assert.ok(key.startsWith('sb_publishable_') || JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role === 'anon');
 const origin = 'https://rcfito.paxxa.chatgpt.site';
+const native=JSON.parse(readFileSync(resolve(root,'public/rcfito-config.json'),'utf8')).mode==='postgres';
 let checks = 0;
 
 async function request(path, options = {}) {
@@ -25,10 +26,13 @@ try {
     await setTimeout(1000);
   }
   assert.equal(health?.status, 200, 'Salud HTTPS de Auth'); cors(health); passed('Auth accesible por HTTPS y CORS del Site.');
+  if(native)assert.equal((await health.json()).backend,'postgres','La ruta debe alcanzar la API PostgreSQL propia');
 
   const settings = await request('/auth/v1/settings', { headers: { origin, apikey: key } });
-  assert.equal(settings.status, 200); cors(settings);
-  assert.equal((await settings.json()).disable_signup, true); passed('Registro público deshabilitado.');
+  assert.equal(settings.status, native?404:200); cors(settings);
+  if(!native)assert.equal((await settings.json()).disable_signup, true);
+  assert.equal((await request('/auth/v1/signup',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'})).status,404);
+  passed('Registro público deshabilitado.');
 
   for (const path of ['/rest/v1/agricultural_units', '/functions/v1/admin-create-user']) {
     const preflight = await request(path, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'apikey,authorization,content-type,x-client-info' } });
@@ -53,7 +57,9 @@ try {
   passed('Origen de navegador ajeno rechazado.');
 
   for (const headers of [{ origin }, { origin, apikey: key }]) {
-    const response = await request('/rest/v1/agricultural_units?select=id&limit=0', { headers });
+    const response = native
+      ? await request('/rest/v1/query',{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({table:'agricultural_units',action:'select',columns:['id']})})
+      : await request('/rest/v1/agricultural_units?select=id&limit=0', { headers });
     assert.equal(response.status, 401); cors(response); passed('Consulta sin sesión rechazada.');
   }
   const privateFunction = await request('/functions/v1/admin-create-user', { method: 'POST', headers: { origin, apikey: key, 'content-type': 'application/json' }, body: '{}' });
@@ -63,8 +69,9 @@ try {
     method: 'POST', headers: { origin, apikey: key, 'content-type': 'application/json' },
     body: JSON.stringify({ email: 'tunnel-check@example.invalid', password: 'Ficticia-exclusiva-de-verificacion-2026' }),
   });
-  assert.equal(login.status, 400); cors(login);
-  assert.equal((await login.json()).error_code, 'invalid_credentials'); passed('Login alcanza Auth y rechaza credenciales ficticias.');
+  assert.equal(login.status, native?401:400); cors(login);
+  const failure=await login.json();assert.equal(native?failure.code:failure.error_code,native?'INVALID_CREDENTIALS':'invalid_credentials');
+  passed('Login alcanza Auth y rechaza credenciales ficticias.');
   console.log(`${checks} comprobaciones HTTPS aprobadas. No se crearon cuentas ni registros de operación.`);
 } catch (error) {
   console.error(`Verificación del túnel incompleta: ${error.message}`);
